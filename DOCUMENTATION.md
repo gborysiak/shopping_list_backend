@@ -1,0 +1,294 @@
+# Liste de courses : documentation technique
+
+## 1. Vue d'ensemble
+
+| Élément | Technologie | Emplacement |
+|---|---|---|
+| Frontend | Angular 21 (composants standalone), NgRx, PrimeNG 21, Tailwind, ngx-translate (fr, de, en) | `frontend/` |
+| API | ASP.NET Core 9, ASP.NET Identity, JWT, EF Core 9 (Pomelo) | `backend/` |
+| Base de données | MariaDB | serveur |
+
+En production, l'API sert aussi l'application Angular depuis son dossier `wwwroot`. Il n'y a qu'un processus et qu'une origine.
+
+```
+Navigateur --HTTPS--> nginx --HTTP 127.0.0.1:5000--> API .NET --> MariaDB
+                                                      ├── /api/...   contrôleurs
+                                                      └── le reste   wwwroot (Angular)
+```
+
+## 2. Frontend
+
+Les chemins de ce chapitre sont relatifs à `frontend/`.
+
+- Démarrage : `src/main.ts`, `src/app/app.config.ts` (providers), `src/app/app.routes.ts` (routes).
+- `components/` : écrans par domaine (`einkaufszettel` = liste de courses, `part` = article, `category`, `mobile`, `auth`, `settings`, `admin`, `archiv`).
+- `store/` : un dossier NgRx par domaine (actions, reducer, effects, selectors).
+- `service/` : appels HTTP. Les erreurs passent par `HttpErrorHandlerService`.
+- `guard/` : `authGuard` (connexion requise), `roleGuard` (rôle `ROLE_ADMIN`).
+- `interceptor/token-interceptor.service.ts` : ajoute le jeton ; sur un 401, efface la session et renvoie vers `/login`.
+- La session (`{username, token}`) est conservée dans `localStorage['user']`.
+- Adresse de l'API : `src/environments/`. `environment.ts` sert au développement ; les builds `production` et `staging` le remplacent par `environment.prod.ts` ou `environment.staging.ts` (`fileReplacements` dans `angular.json`).
+
+## 3. API
+
+### 3.1 Points d'entrée
+
+Tous exigent l'en-tête `Authorization: Bearer <jeton>`, sauf `login` et `subscribe`.
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/api/User/subscribe` | Créer un compte (`name`, `username`, `password`, `email`) |
+| POST | `/api/User/login` | Obtenir un jeton (`username`, `password`) |
+| POST | `/api/User/logout` | Révoquer tous les jetons de l'utilisateur |
+| GET, POST, PUT | `/api/Category` | Lister, créer, renommer |
+| GET, DELETE | `/api/Category/{id}` | Lire, supprimer |
+| GET, POST | `/api/Part` | Lister, créer |
+| GET, PUT, DELETE | `/api/Part/{id}` | Lire, modifier, supprimer |
+| GET, POST, PUT | `/api/ShoppingList` | Lister, créer, modifier (articles inclus) |
+| GET, DELETE | `/api/ShoppingList/{id}` | Lire, supprimer |
+| PUT, DELETE | `/api/ShoppingList/{id}/Item/{itemId}` | Modifier ou retirer une ligne |
+| POST | `/api/ResetShoppingList` | Remettre toutes les lignes en « non acheté » |
+
+`BonneAffaireController.cs` est exclu de la compilation.
+
+### 3.2 Modèle de données
+
+| Table | Colonnes principales |
+|---|---|
+| `AspNetUsers` (et tables Identity) | `Id`, `UserName`, `Email`, `name`, `createdAt`, `SecurityStamp` |
+| `Categories` | `id`, `name`, `OwnerId` |
+| `Parts` | `id`, `name`, `categoryId`, `dateCreated`, `OwnerId` |
+| `shoppinglists` | `Id`, `Name`, `OwnerId` |
+| `shoppinglistitem` | `Id`, `ShoppingListId`, `PartRefId`, `Quantity`, `Purchased`, `PurchaseDate` |
+
+Chaque utilisateur ne voit et ne modifie que ses données (`OwnerId`, fixé par le serveur à partir du jeton).
+
+### 3.3 Sécurité
+
+- JWT signé en HS256, émetteur et audience vérifiés, durée `Jwt:ExpiresMinutes` (1440 par défaut).
+- Révocation : le jeton porte le « security stamp » de l'utilisateur, vérifié en base à chaque requête.
+- Verrouillage de compte après des échecs répétés (réglages Identity par défaut).
+- `login` et `subscribe` : 10 requêtes par minute et par adresse IP.
+- En-têtes `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `frame-ancestors 'none'` ; HSTS hors développement.
+
+### 3.4 Configuration
+
+| Clé | Variable d'environnement | Remarque |
+|---|---|---|
+| `SecretKey` | `SecretKey` | Obligatoire, 32 octets minimum. Jamais dans git |
+| `ConnectionStrings:Default` | `ConnectionStrings__Default` | Jamais dans git |
+| `AllowedHosts` | `AllowedHosts` | `localhost` par défaut : à remplacer en production |
+| `Cors:Origins` | `Cors__Origins__0` | Utile seulement si le frontend est sur une autre origine |
+| `Jwt:*` | `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpiresMinutes` | Valeurs dans `appsettings.json` |
+
+## 4. Développement
+
+Prérequis : Node.js 24, SDK .NET 9, `dotnet tool install --global dotnet-ef --version 9.0.10`, un MariaDB accessible.
+
+```powershell
+# API (une seule fois pour les secrets)
+cd C:\dev\liste_course\dotnet_api\backend
+dotnet user-secrets set SecretKey "<valeur aléatoire d'au moins 32 octets>"
+dotnet user-secrets set ConnectionStrings:Default "<chaîne de connexion>"
+dotnet run --launch-profile https        # https://localhost:7279
+
+# Frontend
+cd C:\dev\liste_course\dotnet_api\frontend
+npm ci
+npm start                                # http://localhost:4200
+```
+
+Contrôles : `npm run lint`, `npx ng test --watch=false --browsers=ChromeHeadless`, `dotnet build`.
+
+Nouvelle migration : `dotnet ef migrations add <nom>`, puis `..\deploy\update-db.ps1 -GenerateOnly`.
+
+## 5. Limites connues
+
+- Le frontend appelle des routes absentes de l'API : `auth/*`, `profil`, `role`, `user*`, `archiv`, `ShoppingList/{id}/archivedPart`, `POST ShoppingList/{id}/Item`. Les fonctions correspondantes ne marchent pas.
+- L'écran d'inscription est désactivé dans les routes ; l'API `subscribe` reste ouverte à tous.
+- Pas de politique CSP complète.
+- Aucun test automatisé côté API.
+- .NET 9 : d'après le calendrier de Microsoft, son support s'est terminé en novembre 2026. Prévoir le passage à .NET 10 (LTS).
+
+## 6. Déploiement sous Linux
+
+Exemple pour Debian ou Ubuntu avec le domaine `shopping.borysiak.com`. Remplacer les valeurs entre `<…>`.
+
+### 6.1 Adresse de l'API en production
+
+Le build de production appelle l'adresse définie dans `src/environments/environment.prod.ts` (`https://shopping.borysiak.com/api`). Pour un autre domaine, modifier ce fichier avant de construire.
+
+### 6.2 Préparer le serveur (une seule fois)
+
+1. Installer le runtime **ASP.NET Core 9** (paquet `aspnetcore-runtime-9.0`, selon la [documentation Microsoft](https://learn.microsoft.com/dotnet/core/install/linux) pour votre distribution), puis :
+
+```bash
+sudo apt install mariadb-server nginx certbot python3-certbot-nginx
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin shopping
+sudo mkdir -p /opt/shopping-list/app
+```
+
+2. Créer la base et un compte limité aux données (les migrations passent par `sudo`) :
+
+```sql
+-- sudo mariadb
+CREATE DATABASE shopping CHARACTER SET utf8mb4;
+CREATE USER 'shopping'@'localhost' IDENTIFIED BY '<mot_de_passe>';
+GRANT SELECT, INSERT, UPDATE, DELETE ON shopping.* TO 'shopping'@'localhost';
+```
+
+3. Créer le fichier des secrets, lisible par root seul :
+
+```bash
+sudo install -m 600 /dev/null /etc/shopping-list.env
+sudo nano /etc/shopping-list.env
+```
+
+```ini
+ASPNETCORE_ENVIRONMENT=Production
+ASPNETCORE_URLS=http://127.0.0.1:5000
+# nginx est devant : lire l'adresse IP réelle et le protocole
+ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+AllowedHosts=shopping.borysiak.com
+Cors__Origins__0=https://shopping.borysiak.com
+# générer avec : openssl rand -base64 64 | tr -d '\n'
+SecretKey="<clé>"
+ConnectionStrings__Default="Server=localhost;Database=shopping;User=shopping;Password=<mot_de_passe>"
+```
+
+Garder `ASPNETCORE_URLS` sur `127.0.0.1` : avec les en-têtes transférés activés, l'API ne doit pas être joignable sans passer par nginx.
+
+4. Créer le service `/etc/systemd/system/shopping-list.service` :
+
+```ini
+[Unit]
+Description=Liste de courses
+After=network.target mariadb.service
+
+[Service]
+User=shopping
+# indispensable : wwwroot est cherché à partir de ce dossier
+WorkingDirectory=/opt/shopping-list/app
+# vérifier le chemin avec : which dotnet
+ExecStart=/usr/bin/dotnet /opt/shopping-list/app/dotnet_api.dll
+EnvironmentFile=/etc/shopping-list.env
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable shopping-list
+```
+
+5. Configurer nginx dans `/etc/nginx/sites-available/shopping-list` :
+
+```nginx
+server {
+    listen 80;
+    server_name shopping.borysiak.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/shopping-list /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d shopping.borysiak.com   # certificat et redirection HTTPS
+```
+
+Le DNS du domaine doit pointer vers le serveur et les ports 80 et 443 être ouverts.
+
+### 6.3 Livrer une version
+
+1. **Construire** (poste Windows) :
+
+```powershell
+cd C:\dev\liste_course\dotnet_api
+.\build.ps1 -Configuration Release
+```
+
+Le résultat est dans `publish\`, à la racine du dépôt. Le script le vide à chaque publication.
+
+`-Configuration Staging` construit le même ensemble avec l'adresse de l'API de développement ; `deploy\deploy_dotnet.py` l'envoie sur ce serveur.
+
+2. **Mettre à jour la base** (voir `deploy/update-db.ps1`) :
+
+```powershell
+cd C:\dev\liste_course\dotnet_api\deploy
+.\update-db.ps1 -Server <utilisateur>@<serveur> -Database shopping
+```
+
+3. **Envoyer l'application** :
+
+```powershell
+tar -czf $env:TEMP\shopping.tar.gz -C C:\dev\liste_course\dotnet_api\publish .
+scp $env:TEMP\shopping.tar.gz <utilisateur>@<serveur>:
+```
+
+4. **Installer** (serveur). La version précédente est gardée dans `app.old` :
+
+```bash
+sudo systemctl stop shopping-list
+sudo rm -rf /opt/shopping-list/app.old
+sudo mv /opt/shopping-list/app /opt/shopping-list/app.old
+sudo mkdir /opt/shopping-list/app
+sudo tar -xzf ~/shopping.tar.gz -C /opt/shopping-list/app
+sudo chown -R root:root /opt/shopping-list/app
+sudo chmod -R u=rwX,go=rX /opt/shopping-list/app
+sudo systemctl start shopping-list
+```
+
+### 6.4 Vérifier
+
+```bash
+systemctl status shopping-list
+journalctl -u shopping-list -n 50
+curl -I https://shopping.borysiak.com/              # 200
+curl -i https://shopping.borysiak.com/api/Category  # 401 sans jeton
+```
+
+Premier déploiement : créer un compte par `POST /api/User/subscribe` (mot de passe avec majuscule, minuscule, chiffre et symbole), puis se connecter dans le navigateur.
+
+Si la base contenait déjà des données, les rattacher à ce compte :
+
+```sql
+SELECT Id, UserName FROM AspNetUsers;
+UPDATE shoppinglists SET OwnerId = <id> WHERE OwnerId = 0;
+UPDATE Parts         SET OwnerId = <id> WHERE OwnerId = 0;
+UPDATE Categories    SET OwnerId = <id> WHERE OwnerId = 0;
+```
+
+### 6.5 Revenir en arrière
+
+```bash
+sudo systemctl stop shopping-list
+sudo mv /opt/shopping-list/app /opt/shopping-list/app.failed
+sudo mv /opt/shopping-list/app.old /opt/shopping-list/app
+sudo systemctl start shopping-list
+```
+
+Si la base a été modifiée, restaurer aussi la sauvegarde créée par `update-db.sh` : `sudo mariadb shopping < ~/<sauvegarde>.sql`.
+
+### 6.6 Dépannage
+
+| Symptôme | Cause probable |
+|---|---|
+| Réponse 400 sur toutes les pages | `AllowedHosts` ne correspond pas au domaine, ou nginx ne transmet pas `Host` |
+| 502 Bad Gateway | Service arrêté : lire `journalctl -u shopping-list` |
+| `SecretKey manquante` ou `trop courte` | `/etc/shopping-list.env` incomplet |
+| La page s'affiche mais la connexion échoue, appels vers `localhost:7279` | Build non fait en `production`, ou anciens fichiers livrés (voir 6.1 et 6.3) |
+| Page blanche, `index.html` introuvable | `WorkingDirectory` incorrect |
+| 429 pour tous les utilisateurs | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` absent |

@@ -17,13 +17,16 @@ function Invoke-Step($label, [scriptblock]$command) {
     if ($LASTEXITCODE -ne 0) { throw "$label a échoué (code $LASTEXITCODE)" }
 }
 
-Push-Location $PSScriptRoot
+$sql = Join-Path $PSScriptRoot 'deploy.sql'
+
+Push-Location (Join-Path $PSScriptRoot '..\backend')
 try {
-    Invoke-Step 'Génération de deploy.sql' { dotnet ef migrations script --idempotent -o deploy.sql }
+    Invoke-Step 'Génération de deploy.sql' { dotnet ef migrations script --idempotent -o $sql }
 
     if ($GenerateOnly) { return }
 
     # copie dans le répertoire personnel distant ; -t permet à sudo de demander le mot de passe
+    Set-Location $PSScriptRoot
     Invoke-Step "Copie vers $Server" { scp deploy.sql update-db.sh "${Server}:" }
     Invoke-Step "Mise à jour de la base $Database" { ssh -t $Server "bash update-db.sh $Database" }
 }

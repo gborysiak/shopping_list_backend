@@ -1,0 +1,50 @@
+<div class="sm:flex sm:space-x-4 sm:items-center sm:justify-center">
+  <a routerLink="/home"
+    routerLinkActive="bg-gray-200"
+    class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+    aria-current="page" >
+    <span class="fas fa-house fa-sm" ></span><ng-container >{{ 'navigation-link.home' | translate }}</ng-container>
+  </a>
+  <a routerLink="/einkaufszettel"
+    routerLinkActive="bg-gray-200"
+    class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+    aria-current="page">
+    <span class="fas fa-cart-shopping fa-sm"></span><ng-container >{{ 'navigation-link.shoppinglist' | translate }}</ng-container>
+  </a>
+    <a routerLink="/part"
+    routerLinkActive="bg-gray-200"
+    class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+    aria-current="page">
+    <span class="fas fa-cart-shopping fa-sm"></span><ng-container >{{ 'navigation-link.part' | translate }}</ng-container>
+  </a>
+  <a routerLink="/category"
+    routerLinkActive="bg-gray-200"
+    class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+    aria-current="page">
+    <span class="fas fa-cart-shopping fa-sm"></span><ng-container >{{ 'navigation-link.category' | translate }}</ng-container>
+  </a> 
+    <a routerLink="/categorys"
+    routerLinkActive="bg-gray-200"
+    class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+    aria-current="page">
+    <span class="fas fa-cart-shopping fa-sm"></span><ng-container >{{ 'navigation-link.categorys' | translate }}</ng-container>
+  </a>  
+  <a routerLink="/archiv"
+    routerLinkActive="bg-gray-200"
+    class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+    aria-current="page">
+    <span class="fas fa-archive fa-sm"></span><ng-container >{{ 'navigation-link.archive' | translate }}</ng-container>
+  </a>
+  @if (hasRole(ROLE_NAME.ROLE_ADMIN)) {
+    <a
+      routerLink="/user"
+      routerLinkActive="bg-gray-200"
+      class="block sm:inline hover:bg-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 font-medium"
+      aria-current="page">
+      <span class="fas fa-user-tie fa-sm"></span><ng-container >{{ 'navigation-link.user' | translate }}</ng-container>
+    </a>
+  }
+</div>
+
+
+
