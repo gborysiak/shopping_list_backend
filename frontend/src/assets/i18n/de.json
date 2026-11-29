@@ -1,0 +1,89 @@
+{
+    "app": {
+        "hello": "hellofr",
+        "title": "Einkaufszettel"
+    },
+    "global": {
+      "delete" : " Löschen ",
+      "submit" : " Speichern ",
+      "yes"    : "  Ya ",
+      "no"     : " Nein ",
+      "confirmation" :  "Confirmation",
+      "cancel" : "*Annuler",
+      "profile": "Profil",
+      "parameters": "Einstellungen",
+      "logout": "Ausloggen",
+      "msgLogout": "Sind Sie sich sicher, dass Sie sich ausloggen wollen?",
+      "networkError": "Netzwerkfehler. Bitte Verbindung prüfen."
+    },
+    "login": {
+        "user": "Benutzername",
+        "password": "Passwort",
+        "reset": "Zurücksetzen",
+        "login": "Login",
+        "text1": "Haben Sie noch keinen Account?",
+        "text2": "Registrierung"
+    },
+    "register": {
+        "user": "Benutzername *",
+        "password": "Passwort *",
+        "name" : "Name *",
+        "email" : "E-Mail *",
+        "reset": "Zurücksetzen",
+        "submit" : "Registrieren",
+        "back": "Zurück zum",
+        "login": "Login"
+    },
+    "navigation-link": {
+        "home" : " Übersicht ",
+        "shoppinglist" : " Einkaufszettel ",
+        "archive" : " Archiv ",
+        "user" : " Userverwaltung ",
+        "part" : "$Article",
+        "category": "$Catégorie",
+        "categorys": "Catégories"
+    },
+    "home" : {
+      "text1" : "Sie haben noch keinen Einkaufszettel angelegt?",
+      "text2" : "Neuen Einkaufszettel anlegen",
+      "category" : "$Catégorie"
+    },
+    "shoppinglist" : {
+      "name": "Name *",
+      "friends" : "Besitzer",
+      "share" : "Personen mit Zugriff",
+      "message": "Sind Sie sich sicher, dass Sie den Einkaufszettel löschen möchten?",
+      "created": "ShoppingList wurde gespeichert.",
+      "updated": "ShoppingList wurde aktualisiert.",
+      "deleted": "ShoppingList wurde gelöscht.",
+      "reseted": "ShoppingList wurde reset."
+    },
+    "authservice": {
+      "error" : "Fehler beim Speichern!"
+    },
+    "shoppinglistservice" : {
+      "error" : "Fehler beim Speichern!"
+    },
+    "category" : {
+      "name" : "$Nom de la catégorie",
+      "category": "**Catégorie",
+      "text1" : "**Êtes-vous sûr de vouloir supprimer la catégorie ?",
+      "created": "**La catégorie a été enregistrée'.",
+      "updated": "Kategorie wurde aktualisiert.",
+      "deleted": "**La catégorie a été supprimée."
+    },
+    "part" : {
+      "name" : "$Nom de l'article",
+      "category": "$Catégorie",
+      "text1": "$Êtes-vous sûr de vouloir supprimer l'article ?",
+      "created": "**L'article a été ajouté'.",
+      "updated": "Artikel wurde aktualisiert.",
+      "deleted": "**L'article a été supprimé.",
+      "archived": "**L'article a été archivé"
+    },
+        "auth": {
+      "registration": "Die Registrierung war erfolgreich! Der Bestätigungslink wurde per E-Mail versandt.",
+      "autherror": "Der Benutzername oder das Passwort sind falsch! Bitte überprüfen Sie Ihre Eingaben.",
+      "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
+    }
+  }
