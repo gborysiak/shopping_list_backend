@@ -7,6 +7,20 @@ on:
     branches: [ "main" ]
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # gitleaks examine tout l'historique
+
+      # règles : .gitleaks.toml ; anciennes alertes connues : .gitleaksignore
+      - name: Gitleaks
+        run: docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1 git . --redact --verbose
+
   build-and-test:
     runs-on: ubuntu-latest
     defaults:

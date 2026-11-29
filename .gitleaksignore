@@ -1,0 +1,7 @@
+# Anciens secrets de l'historique, déjà publics : ils doivent être CHANGÉS, pas seulement ignorés ici.
+# Ne rien ajouter à cette liste pour faire passer un nouveau commit.
+28cb56b5e061cc9461a39d246d24f95f5282b901:appsettings.json:connection-string-password:10
+28cb56b5e061cc9461a39d246d24f95f5282b901:appsettings.Development.json:connection-string-password:9
+28cb56b5e061cc9461a39d246d24f95f5282b901:appsettings.Development.json:generic-api-key:11
+28cb56b5e061cc9461a39d246d24f95f5282b901:.vs/dotnet_api/config/applicationhost.config:generic-api-key:127
+28cb56b5e061cc9461a39d246d24f95f5282b901:.vs/dotnet_api/config/applicationhost.config:generic-api-key:128

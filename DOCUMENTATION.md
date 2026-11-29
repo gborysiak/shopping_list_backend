@@ -102,6 +102,8 @@ Contrôles : `npm run lint`, `npx ng test --watch=false --browsers=ChromeHeadles
 
 Nouvelle migration : `dotnet ef migrations add <nom>`, puis `..\deploy\update-db.ps1 -GenerateOnly`.
 
+Secrets : après un clone, activer le contrôle avant commit (voir `SECURITE.md`).
+
 ## 5. Limites connues
 
 - Le frontend appelle des routes absentes de l'API : `auth/*`, `profil`, `role`, `user*`, `archiv`, `ShoppingList/{id}/archivedPart`, `POST ShoppingList/{id}/Item`. Les fonctions correspondantes ne marchent pas.
