@@ -1,0 +1,11 @@
+# Règles par défaut de gitleaks, plus les mots de passe dans les chaînes de connexion (voir SECURITE.md)
+[extend]
+useDefault = true
+
+[[rules]]
+id = "connection-string-password"
+description = "Mot de passe dans une chaîne de connexion"
+# les gabarits (<mot_de_passe>, {...}, $VARIABLE) sont ignorés
+regex = '''(?i)(?:server|host|data source)\s*=[^"'\r\n]*?;\s*(?:password|pwd)\s*=\s*([^;"'<{$\s][^;"'\s]*)'''
+secretGroup = 1
+keywords = ["password", "pwd"]
