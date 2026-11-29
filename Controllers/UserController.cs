@@ -1,6 +1,8 @@
 ﻿using dotnet_api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -25,14 +27,19 @@ namespace dotnet_api.Controllers
 
             this.secretkey = this.configuration.GetValue<string>("SecretKey");
         }
-        [HttpGet("logout")]
+        // invalide tous les jetons de l'utilisateur (security stamp)
+        [Authorize]
+        [HttpPost("logout")]
         public async Task<IActionResult> Logout()
         {
-            await this.signInManager.SignOutAsync();
+            var user = await this.userManager.GetUserAsync(User);
+            if (user != null)
+                await this.userManager.UpdateSecurityStampAsync(user);
 
             return Ok();
         }
 
+        [EnableRateLimiting("auth")]
         [HttpPost("subscribe")]
         public async Task<IActionResult> Subscribe([FromBody] UserVM user)
         {
@@ -54,41 +61,47 @@ namespace dotnet_api.Controllers
             return BadRequest("Erreur dans la création de l'utilisateur : " + string.Join(",", result.Errors.Select(error => error.Description)));
         }
 
+        [EnableRateLimiting("auth")]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginVM user)
         {
             if (!ModelState.IsValid)
                 return BadRequest("Données invalides");
 
-            var result = await this.signInManager.PasswordSignInAsync(
-                user.Username,
-                user.Password,
-                isPersistent: false,
-                lockoutOnFailure: false
-            );
+            var dbUser = await this.userManager.FindByNameAsync(user.Username);
+            if (dbUser != null)
+            {
+                // pas de cookie Identity: l'authentification se fait uniquement par JWT
+                var result = await this.signInManager.CheckPasswordSignInAsync(dbUser, user.Password, lockoutOnFailure: true);
 
-            if (result.Succeeded)
-                return Ok(new LoginResponseVM
+                if (result.Succeeded)
                 {
-                    Username = user.Username,
-                    Password = user.Password,
-                    Token = this.GenerateToken(user.Username)
-                });
+                    return Ok(new LoginResponseVM
+                    {
+                        Username = user.Username,
+                        Token = await this.GenerateToken(dbUser)
+                    });
+                }
+            }
 
             return BadRequest("Erreur dans l'authentification de l'utilisateur");
         }
 
-        private string GenerateToken(string email)
+        private async Task<string> GenerateToken(User user)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.ASCII.GetBytes(this.secretkey);
+            var key = Encoding.UTF8.GetBytes(this.secretkey);
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(new Claim[]
                 {
-                    new Claim(ClaimTypes.Email, email)
+                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                    new Claim(ClaimTypes.Name, user.UserName!),
+                    new Claim(this.userManager.Options.ClaimsIdentity.SecurityStampClaimType, await this.userManager.GetSecurityStampAsync(user))
                 }),
-                Expires = DateTime.UtcNow.AddDays(7),
+                Issuer = this.configuration["Jwt:Issuer"],
+                Audience = this.configuration["Jwt:Audience"],
+                Expires = DateTime.UtcNow.AddMinutes(this.configuration.GetValue("Jwt:ExpiresMinutes", 1440)),
                 SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
             };
 
