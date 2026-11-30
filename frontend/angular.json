@@ -35,11 +35,7 @@
             "styles": [
               "node_modules/primeicons/primeicons.css",
               "node_modules/@fortawesome/fontawesome-free/css/all.css",
-              "node_modules/cropperjs/dist/cropper.css",
               "src/styles.scss"
-            ],
-            "scripts": [
-              "node_modules/cropperjs/dist/cropper.js"
             ],
             "browser": "src/main.ts"
           },
