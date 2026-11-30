@@ -19,7 +19,8 @@ if not (publish / "wwwroot" / "index.html").is_file():
     raise SystemExit(f"{publish} incomplet : lancer .\\build.ps1 -Configuration Staging")
 
 SSH_Client = paramiko.SSHClient()
-SSH_Client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+# seul un serveur déjà présent dans ~/.ssh/known_hosts est accepté (voir README.md)
+SSH_Client.load_system_host_keys()
 SSH_Client.connect(hostname=hostName, port=port, username=userName, password=password, key_filename=key_filename)
 sftp_client = SSH_Client.open_sftp()
 sftp_client.chdir(remoteFilePath)
