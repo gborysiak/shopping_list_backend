@@ -1,9 +1,6 @@
 import os
 import json
 import requests
-import urllib3
-
-urllib3.disable_warnings()
 
 def login(url:str, user: str, password: str) : 
     user= {
@@ -17,7 +14,7 @@ def login(url:str, user: str, password: str) :
         "User-Agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
         "Accept-Encoding" : "gzip, deflate, br"
     }
-    response = requests.post(url=url, json=user, headers=headers, verify=False)
+    response = requests.post(url=url, json=user, headers=headers)
 
     # Vérifier si la requête a réussi
     if response.status_code == 200:
@@ -41,7 +38,7 @@ print(url)
 headers = {
     "Authorization" : f"Bearer {staging_token}"    
 }
-response = requests.get(url=url, headers=headers, verify=False)
+response = requests.get(url=url, headers=headers)
 # Vérifier si la requête a réussi
 if response.status_code == 200:
     data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -54,7 +51,7 @@ for item in data[0]['shoppingListItem']:
     item['purchased'] = False;
     item['purchaseDate'] = None
     url = staging_api_url + f"/ShoppingList/3/item/{item['id']}"
-    response = requests.put(url=url, headers=headers, json=item, verify=False)
+    response = requests.put(url=url, headers=headers, json=item)
     # Vérifier si la requête a réussi
     if response.status_code != 200 :
         print("Erreur :", response.status_code)

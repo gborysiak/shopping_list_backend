@@ -1,9 +1,13 @@
 import os
 import json
 import requests
-import urllib3
 
-urllib3.disable_warnings()
+# certificat de développement .NET exporté en PEM (voir README.md) ; utilisé pour localhost seulement
+DEV_CA_BUNDLE = os.environ.get("DEV_CA_BUNDLE", True)
+
+
+def ca(url: str):
+    return DEV_CA_BUNDLE if url.startswith("https://localhost") else True
 
 def login(url:str, user: str, password: str) : 
     user= {
@@ -17,7 +21,7 @@ def login(url:str, user: str, password: str) :
         "User-Agent" : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
         "Accept-Encoding" : "gzip, deflate, br"
     }
-    response = requests.post(url=url, json=user, headers=headers, verify=False)
+    response = requests.post(url=url, json=user, headers=headers, verify=ca(url))
 
     # Vérifier si la requête a réussi
     if response.status_code == 200:
@@ -37,7 +41,7 @@ def cleanup_parts(api_url: str, token: str):
     headers = {
         "Authorization" : f"Bearer {token}"    
     }
-    response = requests.get(url=url, headers=headers, verify=False)
+    response = requests.get(url=url, headers=headers, verify=ca(url))
     # Vérifier si la requête a réussi
     if response.status_code == 200:
         data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -51,7 +55,7 @@ def cleanup_parts(api_url: str, token: str):
         print(part)
         url = api_url + f"/Part/{part['id']}"
         print(url)
-        response = requests.delete(url, headers=headers, verify=False)
+        response = requests.delete(url, headers=headers, verify=ca(url))
         if response.status_code != 200:
             print("Erreur pour Part ", part['id'], " : ", response.status_code)
             
@@ -62,7 +66,7 @@ def cleanup_category(api_url: str, token: str):
     headers = {
         "Authorization" : f"Bearer {token}"    
     }
-    response = requests.get(url=url, headers=headers, verify=False)
+    response = requests.get(url=url, headers=headers, verify=ca(url))
     # Vérifier si la requête a réussi
     if response.status_code == 200:
         data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -76,7 +80,7 @@ def cleanup_category(api_url: str, token: str):
         print(category)
         url = api_url + f"/Category/{category['id']}"
         print(url)
-        response = requests.delete(url, headers=headers, verify=False)
+        response = requests.delete(url, headers=headers, verify=ca(url))
         if response.status_code != 200:
             print("Erreur pour Category ", category['id'], " : ", response.status_code)
 
@@ -87,7 +91,7 @@ def cleanup_shoppinglist(api_url: str, token: str):
     headers = {
         "Authorization" : f"Bearer {token}"    
     }
-    response = requests.get(url=url, headers=headers, verify=False)
+    response = requests.get(url=url, headers=headers, verify=ca(url))
     # Vérifier si la requête a réussi
     if response.status_code == 200:
         data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -104,14 +108,14 @@ def cleanup_shoppinglist(api_url: str, token: str):
             print(item)
             url = api_url + f"/ShoppingList/{sl['id']}/Item/{item['id']}"
             print(url)
-            response = requests.delete(url, headers=headers, verify=False)
+            response = requests.delete(url, headers=headers, verify=ca(url))
             if response.status_code != 200:
                 print("Erreur pour Sl ", sl['id'], " / item ", item['id'],  " : ", response.status_code)
         
         #delete shopping list
         url = api_url + f"/ShoppingList/{sl['id']}"
         print(url)
-        response = requests.delete(url, headers=headers, verify=False)
+        response = requests.delete(url, headers=headers, verify=ca(url))
         if response.status_code != 200:
             print("Erreur pour Sl ", sl['id'],  " : ", response.status_code)
 
@@ -122,7 +126,7 @@ def copy_category(staging_token, staging_api_url, dev_token, dev_api_url):
     headers = {
         "Authorization" : f"Bearer {staging_token}"    
     }
-    response = requests.get(url=url, headers=headers, verify=False)
+    response = requests.get(url=url, headers=headers, verify=ca(url))
     # Vérifier si la requête a réussi
     if response.status_code == 200:
         data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -141,7 +145,7 @@ def copy_category(staging_token, staging_api_url, dev_token, dev_api_url):
     for category in data:
         #print(category)
         #print(type(category))
-        response = requests.post(url=urldev, headers=headers_dev, json=category, verify=False)
+        response = requests.post(url=urldev, headers=headers_dev, json=category, verify=ca(urldev))
         print(response.status_code, " ", response.content)
 
 def copy_parts(staging_token, staging_api_url, dev_token, dev_api_url):
@@ -151,7 +155,7 @@ def copy_parts(staging_token, staging_api_url, dev_token, dev_api_url):
     headers = {
         "Authorization" : f"Bearer {staging_token}"    
     }
-    response = requests.get(url=url, headers=headers, verify=False)
+    response = requests.get(url=url, headers=headers, verify=ca(url))
     # Vérifier si la requête a réussi
     if response.status_code == 200:
         data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -170,7 +174,7 @@ def copy_parts(staging_token, staging_api_url, dev_token, dev_api_url):
     for part in data:
         #print(category)
         #print(type(category))
-        response = requests.post(url=urldev, headers=headers_dev, json=part, verify=False)
+        response = requests.post(url=urldev, headers=headers_dev, json=part, verify=ca(urldev))
         print(response.status_code, " ", response.content)
 
 def copy_shoppinglist(staging_token, staging_api_url, dev_token, dev_api_url):
@@ -180,7 +184,7 @@ def copy_shoppinglist(staging_token, staging_api_url, dev_token, dev_api_url):
     headers = {
         "Authorization" : f"Bearer {staging_token}"    
     }
-    response = requests.get(url=url, headers=headers, verify=False)
+    response = requests.get(url=url, headers=headers, verify=ca(url))
     # Vérifier si la requête a réussi
     if response.status_code == 200:
         data = response.json()  # Convertit la réponse JSON en dictionnaire Python
@@ -199,7 +203,7 @@ def copy_shoppinglist(staging_token, staging_api_url, dev_token, dev_api_url):
     for sl in data:
         print(sl)
         #print(type(category))
-        response = requests.post(url=urldev, headers=headers_dev, json=sl, verify=False)
+        response = requests.post(url=urldev, headers=headers_dev, json=sl, verify=ca(urldev))
         print(response.status_code, " ", response.content)
 
 

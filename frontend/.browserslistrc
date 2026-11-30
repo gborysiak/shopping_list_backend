@@ -19,4 +19,4 @@ baseline widely available on 2025-10-20
 #last 2 ChromeAndroid versions
 #last 2 FirefoxAndroid versions
 
-ios_saf > 14
+ios_saf >= 14.5
