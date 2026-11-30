@@ -5,7 +5,7 @@
 | Élément | Technologie | Emplacement |
 |---|---|---|
 | Frontend | Angular 21 (composants standalone), NgRx, PrimeNG 21, Tailwind, ngx-translate (fr, de, en) | `frontend/` |
-| API | ASP.NET Core 9, ASP.NET Identity, JWT, EF Core 9 (Pomelo) | `backend/` |
+| API | ASP.NET Core 10, ASP.NET Identity, JWT, EF Core 9 (Pomelo) | `backend/` |
 | Base de données | MariaDB | serveur |
 
 En production, l'API sert aussi l'application Angular depuis son dossier `wwwroot`. Il n'y a qu'un processus et qu'une origine.
@@ -83,7 +83,7 @@ Chaque utilisateur ne voit et ne modifie que ses données (`OwnerId`, fixé par 
 
 ## 4. Développement
 
-Prérequis : Node.js 24, SDK .NET 9, `dotnet tool install --global dotnet-ef --version 9.0.10`, un MariaDB accessible.
+Prérequis : Node.js 24, SDK .NET 10, `dotnet tool install --global dotnet-ef --version 9.0.23`, un MariaDB accessible.
 
 ```powershell
 # API (une seule fois pour les secrets)
@@ -110,7 +110,7 @@ Secrets : après un clone, activer le contrôle avant commit (voir `SECURITE.md`
 - L'écran d'inscription est désactivé dans les routes ; l'API `subscribe` reste ouverte à tous.
 - Pas de politique CSP complète.
 - Aucun test automatisé côté API.
-- .NET 9 : d'après le calendrier de Microsoft, son support s'est terminé en novembre 2026. Prévoir le passage à .NET 10 (LTS).
+- EF Core et `Identity.EntityFrameworkCore` restent en version 9, qui n'est plus maintenue : Pomelo n'a pas encore de version EF Core 10. Les monter ensemble dès qu'elle existe.
 
 ## 6. Déploiement sous Linux
 
@@ -122,7 +122,14 @@ Le build de production appelle l'adresse définie dans `src/environments/environ
 
 ### 6.2 Préparer le serveur (une seule fois)
 
-1. Installer le runtime **ASP.NET Core 9** (paquet `aspnetcore-runtime-9.0`, selon la [documentation Microsoft](https://learn.microsoft.com/dotnet/core/install/linux) pour votre distribution), puis :
+1. Installer le runtime **ASP.NET Core 10**. Le paquet `aspnetcore-runtime-10.0` convient s'il vient de la source qui fournit déjà .NET sur le serveur (voir la [documentation Microsoft](https://learn.microsoft.com/dotnet/core/install/linux)) ; ne pas mélanger deux sources. Sur Ubuntu 22.04 avec le dépôt `packages.microsoft.com`, qui ne le propose pas, installer à part avec le script officiel, à relancer pour chaque correctif (`apt` ne le mettra pas à jour) :
+
+```bash
+curl -fsSL https://dot.net/v1/dotnet-install.sh -o ~/dotnet-install.sh
+sudo bash ~/dotnet-install.sh --channel 10.0 --runtime aspnetcore --install-dir /opt/dotnet10
+```
+
+Dans ce cas, le service utilise `/opt/dotnet10/dotnet` et la variable `DOTNET_ROOT=/opt/dotnet10`. Puis :
 
 ```bash
 sudo apt install mariadb-server nginx certbot python3-certbot-nginx
@@ -171,7 +178,7 @@ After=network.target mariadb.service
 User=shopping
 # indispensable : wwwroot est cherché à partir de ce dossier
 WorkingDirectory=/opt/shopping-list/app
-# vérifier le chemin avec : which dotnet
+# vérifier le chemin avec : which dotnet (installation à part : /opt/dotnet10/dotnet)
 ExecStart=/usr/bin/dotnet /opt/shopping-list/app/dotnet_api.dll
 EnvironmentFile=/etc/shopping-list.env
 Restart=on-failure
@@ -294,3 +301,63 @@ Si la base a été modifiée, restaurer aussi la sauvegarde créée par `update-
 | La page s'affiche mais la connexion échoue, appels vers `localhost:7279` | Build non fait en `production`, ou anciens fichiers livrés (voir 6.1 et 6.3) |
 | Page blanche, `index.html` introuvable | `WorkingDirectory` incorrect |
 | 429 pour tous les utilisateurs | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` absent |
+
+### 6.7 Serveur de développement : passage à .NET 10
+
+Serveur Ubuntu 22.04, service `dotnet-api-dev`, application dans `/var/www/html/shoppinglist-dev`, API sur `127.0.0.1:8010` derrière nginx (`shopping-dev.borysiak.com`). À faire une seule fois, dans cet ordre.
+
+1. Installer le runtime dans `/opt/dotnet10` (voir 6.2).
+
+2. Créer `/etc/shopping-list-dev.env` (`sudo install -m 600 /dev/null /etc/shopping-list-dev.env`, puis `sudo nano`). La chaîne de connexion est celle de l'actuel `appsettings.json` du serveur :
+
+```ini
+ASPNETCORE_URLS=http://127.0.0.1:8010
+ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+AllowedHosts=shopping-dev.borysiak.com
+Cors__Origins__0=https://shopping-dev.borysiak.com
+Jwt__Issuer=dotnet_api
+Jwt__Audience=shopping-list
+# nouvelle clé : openssl rand -base64 64 | tr -d '\n'
+SecretKey="<clé>"
+ConnectionStrings__Default="<chaîne de connexion>"
+```
+
+3. Sauvegarder l'application, puis arrêter le service :
+
+```bash
+sudo cp -a /var/www/html/shoppinglist-dev ~/shoppinglist-dev.old
+sudo systemctl stop dotnet-api-dev
+```
+
+4. Mettre à jour la base (`deploy/update-db.ps1`, étape 2 de la section 6.3), puis construire et envoyer depuis Windows :
+
+```powershell
+.\build.ps1 -Configuration Staging
+python .\deploy\deploy_dotnet.py
+```
+
+5. Adapter le service avec `sudo systemctl edit dotnet-api-dev` :
+
+```ini
+[Service]
+EnvironmentFile=/etc/shopping-list-dev.env
+Environment=DOTNET_ROOT=/opt/dotnet10
+ExecStart=
+ExecStart=/opt/dotnet10/dotnet /var/www/html/shoppinglist-dev/dotnet_api.dll
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+```
+
+6. Démarrer et vérifier (les utilisateurs doivent se reconnecter) :
+
+```bash
+sudo systemctl start dotnet-api-dev
+journalctl -u dotnet-api-dev -n 50
+curl -i https://shopping-dev.borysiak.com/api/Category   # 401 sans jeton
+```
+
+Ensuite, retirer les secrets de `/var/www/html/shoppinglist-dev/appsettings.json` : les variables les remplacent.
+
+Retour arrière : `sudo systemctl revert dotnet-api-dev`, remettre le dossier sauvegardé, puis `sudo systemctl restart dotnet-api-dev`. Restaurer aussi la base si elle a été migrée (voir 6.5).

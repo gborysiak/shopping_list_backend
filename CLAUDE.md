@@ -2,7 +2,7 @@
 
 Shopping-list application, one repository:
 
-- `backend/`: ASP.NET Core 9 API (MariaDB, Identity, JWT). It also serves the Angular build from `backend/wwwroot` (generated, not versioned).
+- `backend/`: ASP.NET Core 10 API (EF Core 9, see DOCUMENTATION.md) (MariaDB, Identity, JWT). It also serves the Angular build from `backend/wwwroot` (generated, not versioned).
 - `frontend/`: Angular 21 app. Details in `frontend/CLAUDE.md`; run npm commands from that folder.
 - `deploy/`: database migration and deployment scripts (see `deploy/README.md`); credentials come from environment variables.
 
