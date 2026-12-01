@@ -2,6 +2,7 @@ import {Routes} from '@angular/router';
 import {HomeComponent} from "@app/components/einkaufszettel/home/home.component";
 import {EditArtikelComponent} from "@app/components/einkaufszettel/edit-artikel/edit-artikel.component";
 import {LoginComponent} from "@app/components/auth/login/login.component";
+import {RegisterComponent} from "@app/components/auth/register/register.component";
 import {authGuard} from "@app/guard/auth-guard";
 import {ArchivComponent} from "@app/components/archiv/archiv.component";
 import {EditEinkaufszettelComponent} from "@app/components/einkaufszettel/edit-einkaufszettel/edit-einkaufszettel.component";
@@ -17,7 +18,7 @@ import { CategorysComponent } from '@app/components/categorys/categorys.componen
 export const routes: Routes = [
   {path: '', redirectTo: 'home', pathMatch: 'full'},
   {path: 'login', component: LoginComponent},
-  //{path: 'register', component: RegisterComponent},
+  {path: 'register', component: RegisterComponent},
   //{path: 'registration-confirmation', component: RegistrationConfirmationComponent},
   {path: 'home', component: HomeComponent, canActivate: [authGuard]},
   {path: 'einkaufszettel/:einkaufszettelId', component: EditEinkaufszettelComponent, canActivate: [authGuard]},

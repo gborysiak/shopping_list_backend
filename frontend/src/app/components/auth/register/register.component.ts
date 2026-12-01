@@ -7,13 +7,14 @@ import {Router, RouterLink} from "@angular/router";
 import {AuthActions} from "../../../store/auth/auth.actions";
 import {Bind} from 'primeng/bind';
 import {Password} from 'primeng/password';
+import {InputText} from 'primeng/inputtext';
 import {TranslatePipe} from '@ngx-translate/core';
 
 @Component({
     selector: 'app-register',
     templateUrl: './register.component.html',
     styleUrls: ['./register.component.scss'],
-    imports: [FormsModule, ReactiveFormsModule, Bind, Password, RouterLink, TranslatePipe]
+    imports: [FormsModule, ReactiveFormsModule, Bind, Password, InputText, RouterLink, TranslatePipe]
 })
 export class RegisterComponent implements OnInit {
   user?: User;

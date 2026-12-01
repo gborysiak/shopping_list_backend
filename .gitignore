@@ -4,6 +4,8 @@ obj/
 .vs/
 *.user
 /backend/wwwroot/
+# demandes d'inscription écrites en développement (données personnelles)
+/backend/mail-dev/
 /backend/Controllers/BonneAffaireController.cs
 
 # secrets : ne jamais versionner

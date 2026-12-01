@@ -1,164 +1,51 @@
-<div class="card">
-  <p-table class="p-0"
-    dataKey="id"
-    editMode="row"
-    [value]="allUsers"
-    [paginator]="true"
-    [rows]="10"
-    [rowsPerPageOptions]="[5, 10, 15]">
-    <!-- Header -->
+<div class="card overflow-x-auto">
+  <p-table dataKey="id" [value]="users()" [paginator]="users().length > 10" [rows]="10">
     <ng-template pTemplate="header">
       <tr>
-        <th pResizableColumn pSortableColumn="avatar" >
-          Bild
-        </th>
-        <th pResizableColumn pSortableColumn="username" >
-          Username
-          <p-sortIcon field="username"/>
-        </th>
-        <th pResizableColumn pSortableColumn="name" >
-          Name
-          <p-sortIcon field="name"/>
-        </th>
-        <th pResizableColumn pSortableColumn="email" >
-          E-Mail
-          <p-sortIcon field="email"/>
-        </th>
-        <th pResizableColumn pSortableColumn="roles" >
-          Rollen
-          <p-sortIcon field="roles"/>
-        </th>
-        <th pResizableColumn pSortableColumn="createdAt" >
-          Erstellt am
-          <p-sortIcon field="createdAt"/>
-        </th>
-        <th pResizableColumn pSortableColumn="lastLoggedIn" >
-          Zuletzt eingeloggt am
-          <p-sortIcon field="lastLoggedIn"/>
-        </th>
-        <th style="width:10%"></th>
+        <th>{{ 'admin-user.user' | translate }}</th>
+        <th>{{ 'admin-user.created' | translate }}</th>
+        <th>{{ 'admin-user.status' | translate }}</th>
+        <th></th>
       </tr>
     </ng-template>
 
-    <ng-template pTemplate="body" let-user let-editing="editing" let-rowIndex="rowIndex">
-      <tr [pEditableRow]="user">
+    <ng-template pTemplate="body" let-user>
+      <tr>
         <td>
-          @if (user.avatar) {
-            <div class="image-container rounded-full p-2 h-[38px] w-[38px]"
-              [ngClass]="{'box-shadow-avatar': !!user.avatar}"
-            [ngStyle]="{backgroundImage: 'url(data:image/png;base64,' + user.avatar + ')'}"></div>
+          <div class="font-bold">{{ user.username }}</div>
+          <div class="text-xs text-gray-500">{{ user.name }}</div>
+          <div class="text-xs text-gray-500">{{ user.email }}</div>
+        </td>
+        <td>{{ user.createdAt | date:'dd.MM.yyyy HH:mm' }}</td>
+        <td>
+          <div>{{ 'admin-user.' + user.status | translate }}</div>
+          @if (user.isAdmin) {
+            <div class="text-xs font-bold text-lime-600">{{ 'admin-user.admin' | translate }}</div>
           }
         </td>
         <td>
-          <p-cellEditor>
-            <ng-template pTemplate="input">
-              <input
-                pInputText
-                type="text"
-                [style]="{'width': '100%'}"
-                [ngStyle]="{'width': '100%'}"
-                [(ngModel)]="user.username"/>
-              </ng-template>
-              <ng-template pTemplate="output">
-                {{ user.username }}
-              </ng-template>
-            </p-cellEditor>
-          </td>
-          <td>
-            <p-cellEditor>
-              <ng-template pTemplate="input">
-                <input
-                  pInputText
-                  type="text"
-                  [style]="{'width': '100%'}"
-                  [ngStyle]="{'width': '100%'}"
-                  [(ngModel)]="user.name"/>
-                </ng-template>
-                <ng-template pTemplate="output">
-                  {{ user.name }}
-                </ng-template>
-              </p-cellEditor>
-            </td>
-            <td>
-              <p-cellEditor>
-                <ng-template pTemplate="input">
-                  <input
-                    pInputText
-                    type="text"
-                    [style]="{'width': '100%'}"
-                    [ngStyle]="{'width': '100%'}"
-                    [(ngModel)]="user.email"/>
-                  </ng-template>
-                  <ng-template pTemplate="output">
-                    {{ user.email }}
-                  </ng-template>
-                </p-cellEditor>
-              </td>
-              <td>
-                <p-cellEditor>
-                  <ng-template pTemplate="input">
-                    <p-multiSelect
-                      [options]="allRoles"
-                      [style]="{'width': '100%'}"
-                      [ngStyle]="{'width': '100%'}"
-                      [(ngModel)]="user.roles"
-                      optionLabel="name"
-                      placeholder="Wähle alle Rollen des Benutzers"/>
-                    </ng-template>
-                    <ng-template pTemplate="output">
-                      @for (role of user.roles; track role) {
-                        <div>{{ role.name }}</div>
-                      }
-                    </ng-template>
-                  </p-cellEditor>
-                </td>
-                <td>
-                  {{ user.createdAt | date:'dd.MM.yyyy HH:mm' }}
-                </td>
-                <td>
-                  {{ user.lastLoggedIn | date:'dd.MM.yyyy HH:mm' }}
-                </td>
-                <td>
-                  <div class="flex align-items-center justify-content-center gap-2">
-                    @if (!editing) {
-                      <button
-                        pButton
-                        type="button"
-                        pInitEditableRow
-                        class="fas fa-edit bg-lime-400 text-white rounded-lg px-2 py-2 text-center">
-                      </button>
-                    }
-                    @if (!editing && !isAdmin(user)) {
-                      <button
-                        pButton
-                        type="button"
-                        (click)="deleteUser(user)"
-                        class="fas fa-trash bg-lime-400 text-white rounded-lg px-2 py-2 text-center">
-                      </button>
-                    }
-                    @if (editing) {
-                      <button
-                        pButton
-                        type="button"
-                        pSaveEditableRow
-                        (click)="onRowEditSave(user)"
-                        class="fas fa-check bg-lime-400 text-white rounded-lg px-2 py-2 text-center">
-                      </button>
-                    }
-                    @if (editing) {
-                      <button
-                        pButton
-                        type="button"
-                        pCancelEditableRow
-                        (click)="onRowEditCancel(rowIndex)"
-                        class="fas fa-xmark bg-lime-400 text-white rounded-lg px-2 py-2 text-center">
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </div>
-
-
+          @if (!user.isSelf) {
+            <div class="flex flex-wrap gap-2">
+              @if (user.status !== 'active') {
+                <button type="button" class="bg-lime-400 rounded-lg px-2 py-1 text-sm" (click)="approve(user)">
+                  {{ (user.status === 'pending' ? 'admin-user.approve' : 'admin-user.unblock') | translate }}
+                </button>
+              }
+              @if (user.status === 'active') {
+                <button type="button" class="bg-gray-200 rounded-lg px-2 py-1 text-sm" (click)="block(user)">
+                  {{ 'admin-user.block' | translate }}
+                </button>
+                <button type="button" class="bg-gray-200 rounded-lg px-2 py-1 text-sm" (click)="toggleAdmin(user)">
+                  {{ (user.isAdmin ? 'admin-user.removeAdmin' : 'admin-user.makeAdmin') | translate }}
+                </button>
+              }
+              <button type="button" class="bg-red-200 rounded-lg px-2 py-1 text-sm" (click)="remove(user)">
+                {{ (user.status === 'pending' ? 'admin-user.reject' : 'admin-user.delete') | translate }}
+              </button>
+            </div>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

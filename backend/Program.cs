@@ -25,6 +25,7 @@ builder.Services.AddDbContext<ApiDbContext>(options =>
     MariaDbServerVersion.Create(new Version(10,0,6), ServerType.MariaDb)));
 // identity
 builder.Services.AddDefaultIdentity<User>()
+    .AddRoles<Role>()
     .AddEntityFrameworkStores<ApiDbContext>();
 
 string secretkey = builder.Configuration.GetValue<string>("SecretKey")

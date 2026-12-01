@@ -80,8 +80,27 @@
     "deleted": "L'article a été supprimé.",
     "archived": "L'article a été archivé"
   },
+  "admin-user": {
+    "user": "Utilisateur",
+    "created": "Créé le",
+    "status": "État",
+    "pending": "En attente",
+    "active": "Actif",
+    "blocked": "Bloqué",
+    "admin": "Administrateur",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "block": "Bloquer",
+    "unblock": "Débloquer",
+    "makeAdmin": "Nommer administrateur",
+    "removeAdmin": "Retirer l'administration",
+    "delete": "Supprimer",
+    "confirm": "Supprimer définitivement le compte « {{username}} » ?",
+    "yes": "Oui",
+    "no": "Non"
+  },
   "auth": {
-    "registration": "L'inscription a été effectuée avec succès ! Le lien de confirmation vous a été envoyé par e-mail.",
+    "registration": "Votre demande d'inscription a été envoyée. Vous pourrez vous connecter après sa validation.",
     "autherror": "Le nom d'utilisateur ou le mot de passe est incorrect ! Veuillez vérifier vos saisies.",
     "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter."
   }

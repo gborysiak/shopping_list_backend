@@ -81,8 +81,27 @@
       "deleted": "**L'article a été supprimé.",
       "archived": "**L'article a été archivé"
     },
-        "auth": {
-      "registration": "Die Registrierung war erfolgreich! Der Bestätigungslink wurde per E-Mail versandt.",
+        "admin-user": {
+      "user": "Benutzer",
+      "created": "Erstellt am",
+      "status": "Status",
+      "pending": "Ausstehend",
+      "active": "Aktiv",
+      "blocked": "Gesperrt",
+      "admin": "Administrator",
+      "approve": "Freigeben",
+      "reject": "Ablehnen",
+      "block": "Sperren",
+      "unblock": "Entsperren",
+      "makeAdmin": "Zum Administrator machen",
+      "removeAdmin": "Administratorrechte entziehen",
+      "delete": "Löschen",
+      "confirm": "Konto „{{username}}“ endgültig löschen?",
+      "yes": "Ja",
+      "no": "Nein"
+    },
+    "auth": {
+      "registration": "Ihre Registrierungsanfrage wurde gesendet. Sie können sich nach der Freigabe anmelden.",
       "autherror": "Der Benutzername oder das Passwort sind falsch! Bitte überprüfen Sie Ihre Eingaben.",
       "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
     }
