@@ -367,6 +367,8 @@ python .\deploy\deploy_dotnet.py
 [Service]
 EnvironmentFile=/etc/shopping-list-dev.env
 Environment=DOTNET_ROOT=/opt/dotnet10
+# le serveur est public : jamais en Development (détails d'erreurs, description de l'API, pas de HSTS)
+Environment=ASPNETCORE_ENVIRONMENT=Staging
 ExecStart=
 ExecStart=/opt/dotnet10/dotnet /var/www/html/shoppinglist-dev/dotnet_api.dll
 NoNewPrivileges=true
@@ -374,6 +376,8 @@ ProtectSystem=full
 ProtectHome=true
 PrivateTmp=true
 ```
+
+Ne pas définir `ASPNETCORE_ENVIRONMENT` dans `/etc/shopping-list-dev.env` : cette valeur l'emporterait sur celle du service.
 
 6. Démarrer et vérifier (les utilisateurs doivent se reconnecter) :
 
