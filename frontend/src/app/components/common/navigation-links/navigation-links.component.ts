@@ -32,7 +32,8 @@ export class NavigationLinksComponent implements OnInit {
     this.store.select(selectLogin).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
       this.userLoggedIn = user != null ? user : undefined;
       this.userIsLoggedIn = user != null;
-      this.userRoles = [...this.authService.getAllRolesOfLoggedInUser()];
+      // roles come from the store: localStorage is only written after this subscription has run
+      this.userRoles = (user?.roles ?? []).map(role => role.name as RoleName);
     });
   }
 

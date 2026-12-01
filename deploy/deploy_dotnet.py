@@ -9,6 +9,7 @@ port = 49155
 userName = os.environ.get("DEPLOY_USER")
 password = os.environ.get("DEPLOY_PASSWORD")
 key_filename = os.environ.get("DEPLOY_KEY")
+print("hostname ", hostName)
 
 remoteFilePath = "/var/www/html/shoppinglist-dev"
 publish = Path(__file__).resolve().parent.parent / "publish"

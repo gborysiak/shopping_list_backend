@@ -27,7 +27,10 @@ export class AuthService {
 
   register(user: User) {
     return this.httpClient.post<User>(`${this.api}/User/subscribe`, user).pipe(
-      catchError(error => this.httpErrorHandler.handle(error))
+      // l'API explique le refus (mot de passe trop faible, nom déjà pris) dans un texte brut
+      catchError(error => typeof error.error === 'string'
+        ? this.httpErrorHandler.handleWithSummary(error, error.error)
+        : this.httpErrorHandler.handle(error))
     );
   }
 

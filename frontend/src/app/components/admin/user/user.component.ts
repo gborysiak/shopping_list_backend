@@ -1,76 +1,62 @@
-import {Component, DestroyRef, inject, OnInit} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {User} from "../../../entities/user";
-import {ActivatedRoute} from "@angular/router";
-import { FormBuilder, FormsModule } from "@angular/forms";
-import {Store} from "@ngrx/store";
-import { ConfirmationService, PrimeTemplate } from "primeng/api";
-import {Role} from "../../../entities/role";
-import {ROLE_NAME} from "../../../entities/enum/rolename";
-import {UserActions} from "../../../store/user/user.actions";
-import {selectAllRoles, selectAllUsers} from "../../../store/user/user.selectors";
-import { TableModule } from 'primeng/table';
-import { Bind } from 'primeng/bind';
-import { NgClass, NgStyle, DatePipe } from '@angular/common';
-import { MultiSelect } from 'primeng/multiselect';
+import {Component, OnInit, signal} from '@angular/core';
+import {DatePipe} from '@angular/common';
+import {Observable} from 'rxjs';
+import {ConfirmationService, PrimeTemplate} from 'primeng/api';
+import {TableModule} from 'primeng/table';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {AdminUser} from '../../../entities/user';
+import {UserService} from '../../../service/user.service';
 
 @Component({
     selector: 'app-user',
     templateUrl: './user.component.html',
     styleUrls: ['./user.component.scss'],
-    imports: [Bind, TableModule, PrimeTemplate, NgClass, NgStyle, FormsModule, MultiSelect, DatePipe]
+    imports: [TableModule, PrimeTemplate, DatePipe, TranslatePipe]
 })
 export class UserComponent implements OnInit {
-  private readonly destroyRef = inject(DestroyRef);
+  readonly users = signal<AdminUser[]>([]);
 
-  allUsers: User[] = [];
-  allUsersCloned: User[] = [];
-
-  allRoles: Role[] = [];
-
-  constructor(private activatedRoute: ActivatedRoute, private formBuilder: FormBuilder, private store: Store, private confirmationService: ConfirmationService) {
+  constructor(private userService: UserService, private confirmationService: ConfirmationService,
+              private translate: TranslateService) {
   }
 
   ngOnInit(): void {
-    this.store.dispatch(UserActions.loadUsers());
-    this.store.dispatch(UserActions.loadRoles());
-
-    this.store.select(selectAllUsers).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(users => {
-      this.allUsers = JSON.parse(JSON.stringify(users)); // deep copy
-      this.allUsersCloned = JSON.parse(JSON.stringify(users));
-    });
-
-    this.store.select(selectAllRoles).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(roles => {
-      this.allRoles = roles;
-    });
+    this.load();
   }
 
-  onRowEditSave(user: User) {
-    this.store.dispatch(UserActions.updateUser({data: user}));
+  approve(user: AdminUser) {
+    this.run(this.userService.approveUser(user.id));
   }
 
-  onRowEditCancel(rowIndex: number) {
-    this.allUsers[rowIndex] = {...this.allUsersCloned[rowIndex]};
+  block(user: AdminUser) {
+    this.run(this.userService.blockUser(user.id));
   }
 
-  isAdmin(user: User) {
-    return user.roles!.filter(role => role.name === ROLE_NAME.ROLE_ADMIN).length > 0
+  toggleAdmin(user: AdminUser) {
+    this.run(this.userService.setAdmin(user.id, !user.isAdmin));
   }
 
-  deleteUser(user: User) {
+  /** Refuses a pending request or deletes an account, after confirmation. */
+  remove(user: AdminUser) {
     this.confirmationService.confirm({
-      message: 'Sind Sie sich sicher, dass Sie den Benutzer löschen möchten?',
-      header: 'Confirmation',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Ja',
-      rejectLabel: 'Nein',
-      acceptIcon: "none",
-      rejectIcon: "none",
-      rejectButtonStyleClass: "p-button-text",
-      accept: () => {
-        this.store.dispatch(UserActions.deleteUser({data: user}));
-        this.store.dispatch(UserActions.loadUsers());
-      }
+      message: this.translate.instant('admin-user.confirm', {username: user.username}),
+      header: this.translate.instant(user.status === 'pending' ? 'admin-user.reject' : 'admin-user.delete'),
+      acceptLabel: this.translate.instant('admin-user.yes'),
+      rejectLabel: this.translate.instant('admin-user.no'),
+      accept: () => this.run(this.userService.removeUser(user.id))
+    });
+  }
+
+  private run(action: Observable<void>) {
+    // errors are already shown by the service; reload in both cases to show the real state
+    action.subscribe({next: () => this.load(), error: () => this.load()});
+  }
+
+  private load() {
+    this.userService.getAdminUsers().subscribe({
+      // pending requests first
+      next: users => this.users.set([...users].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'))),
+      error: () => this.users.set([])
     });
   }
 }

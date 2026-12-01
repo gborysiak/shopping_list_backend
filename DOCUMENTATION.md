@@ -37,9 +37,13 @@ Tous exigent l'en-tête `Authorization: Bearer <jeton>`, sauf `login` et `subscr
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
-| POST | `/api/User/subscribe` | Créer un compte (`name`, `username`, `password`, `email`) |
+| POST | `/api/User/subscribe` | Demander un compte (`name`, `username`, `password`, `email`), voir 3.5 |
 | POST | `/api/User/login` | Obtenir un jeton (`username`, `password`) |
 | POST | `/api/User/logout` | Révoquer tous les jetons de l'utilisateur |
+| GET | `/api/User` | Administrateur : lister les comptes |
+| POST | `/api/User/{id}/approve`, `/api/User/{id}/block` | Administrateur : approuver ou débloquer, bloquer |
+| POST, DELETE | `/api/User/{id}/admin` | Administrateur : donner ou retirer le rôle |
+| DELETE | `/api/User/{id}` | Administrateur : refuser ou supprimer |
 | GET, POST, PUT | `/api/Category` | Lister, créer, renommer |
 | GET, DELETE | `/api/Category/{id}` | Lire, supprimer |
 | GET, POST | `/api/Part` | Lister, créer |
@@ -80,6 +84,27 @@ Chaque utilisateur ne voit et ne modifie que ses données (`OwnerId`, fixé par 
 | `AllowedHosts` | `AllowedHosts` | `localhost` par défaut : à remplacer en production |
 | `Cors:Origins` | `Cors__Origins__0` | Utile seulement si le frontend est sur une autre origine |
 | `Jwt:*` | `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpiresMinutes` | Valeurs dans `appsettings.json` |
+| `Mail:Admin` | `Mail__Admin` | Destinataire des demandes d'inscription (`postmaster@borysiak.com` par défaut) |
+| `Mail:From` | `Mail__From` | Expéditeur (le destinataire par défaut) |
+| `Mail:Host`, `Mail:Port` | `Mail__Host`, `Mail__Port` | Relais SMTP sans authentification (`localhost:25`, postfix) |
+| `Mail:Directory` | `Mail__Directory` | Environnement `Development` seulement : écrit la demande dans un fichier texte de ce dossier au lieu d'envoyer le courriel (`mail-dev`, sous `backend/`, dans `appsettings.Development.json`). Vider la valeur pour envoyer réellement |
+
+### 3.5 Demandes d'inscription et administration
+
+`subscribe` crée un compte **bloqué** (`LockoutEnd` à la date maximale) et envoie un courriel à `Mail:Admin` par le relais SMTP. Si l'envoi échoue, le compte est supprimé et l'API répond 503.
+
+Un administrateur (rôle `ROLE_ADMIN`) traite les demandes dans l'application, menu « Utilisateur » (page `/user`) : approuver, refuser, bloquer, débloquer, supprimer, donner ou retirer le rôle. Il ne peut pas agir sur son propre compte. Chaque changement révoque les jetons du compte visé. La suppression d'un compte laisse ses listes, articles et catégories en base.
+
+Désigner le **premier administrateur** (compte existant, une seule fois), puis se reconnecter :
+
+```sql
+INSERT IGNORE INTO AspNetRoles (Name, NormalizedName, ConcurrencyStamp) VALUES ('ROLE_ADMIN', 'ROLE_ADMIN', UUID());
+INSERT INTO AspNetUserRoles (UserId, RoleId)
+SELECT u.Id, r.Id FROM AspNetUsers u, AspNetRoles r
+WHERE u.UserName = '<utilisateur>' AND r.NormalizedName = 'ROLE_ADMIN';
+```
+
+Le demandeur n'est pas prévenu automatiquement.
 
 ## 4. Développement
 
@@ -106,8 +131,8 @@ Secrets : après un clone, activer le contrôle avant commit (voir `SECURITE.md`
 
 ## 5. Limites connues
 
-- Le frontend appelle des routes absentes de l'API : `auth/*`, `profil`, `role`, `user*`, `archiv`, `ShoppingList/{id}/archivedPart`, `POST ShoppingList/{id}/Item`. Les fonctions correspondantes ne marchent pas.
-- L'écran d'inscription est désactivé dans les routes ; l'API `subscribe` reste ouverte à tous.
+- Le frontend appelle des routes absentes de l'API : `auth/*`, `profil`, `role`, `user/friends`, `PUT user/{id}`, `archiv`, `ShoppingList/{id}/archivedPart`, `POST ShoppingList/{id}/Item`. Les fonctions correspondantes ne marchent pas.
+- N'importe qui peut envoyer une demande d'inscription (10 par minute et par adresse IP) ; un administrateur les valide (voir 3.5). Pas de changement de mot de passe ni de modification de compte.
 - Pas de politique CSP complète.
 - Aucun test automatisé côté API.
 - EF Core et `Identity.EntityFrameworkCore` restent en version 9, qui n'est plus maintenue : Pomelo n'a pas encore de version EF Core 10. Les monter ensemble dès qu'elle existe.
@@ -269,7 +294,7 @@ curl -I https://shopping.borysiak.com/              # 200
 curl -i https://shopping.borysiak.com/api/Category  # 401 sans jeton
 ```
 
-Premier déploiement : créer un compte par `POST /api/User/subscribe` (mot de passe avec majuscule, minuscule, chiffre et symbole), puis se connecter dans le navigateur.
+Premier déploiement : demander un compte depuis l'écran d'inscription (mot de passe avec majuscule, minuscule, chiffre et symbole), l'activer en base (`UPDATE AspNetUsers SET LockoutEnd = NULL, EmailConfirmed = 1 WHERE UserName = '<utilisateur>';`), le désigner administrateur (voir 3.5), puis se connecter.
 
 Si la base contenait déjà des données, les rattacher à ce compte :
 
@@ -342,6 +367,8 @@ python .\deploy\deploy_dotnet.py
 [Service]
 EnvironmentFile=/etc/shopping-list-dev.env
 Environment=DOTNET_ROOT=/opt/dotnet10
+# le serveur est public : jamais en Development (détails d'erreurs, description de l'API, pas de HSTS)
+Environment=ASPNETCORE_ENVIRONMENT=Staging
 ExecStart=
 ExecStart=/opt/dotnet10/dotnet /var/www/html/shoppinglist-dev/dotnet_api.dll
 NoNewPrivileges=true
@@ -349,6 +376,8 @@ ProtectSystem=full
 ProtectHome=true
 PrivateTmp=true
 ```
+
+Ne pas définir `ASPNETCORE_ENVIRONMENT` dans `/etc/shopping-list-dev.env` : cette valeur l'emporterait sur celle du service.
 
 6. Démarrer et vérifier (les utilisateurs doivent se reconnecter) :
 

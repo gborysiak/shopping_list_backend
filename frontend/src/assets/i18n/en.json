@@ -80,8 +80,27 @@
     "deleted": "The item has been deleted.",
     "archived": "The item has been archived."
   },
+  "admin-user": {
+    "user": "User",
+    "created": "Created",
+    "status": "Status",
+    "pending": "Pending",
+    "active": "Active",
+    "blocked": "Blocked",
+    "admin": "Administrator",
+    "approve": "Approve",
+    "reject": "Reject",
+    "block": "Block",
+    "unblock": "Unblock",
+    "makeAdmin": "Make administrator",
+    "removeAdmin": "Remove administrator",
+    "delete": "Delete",
+    "confirm": "Permanently delete the account \"{{username}}\"?",
+    "yes": "Yes",
+    "no": "No"
+  },
   "auth": {
-    "registration": "Registration successful! The confirmation link has been sent to you by email.",
+    "registration": "Your registration request has been sent. You can log in once it is approved.",
     "autherror": "The username or password is incorrect! Please check your input.",
     "sessionExpired": "Your session has expired. Please log in again."
   }

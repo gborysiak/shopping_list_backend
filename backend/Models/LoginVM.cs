@@ -10,5 +10,7 @@
     {
         public string Username { get; set; }
         public string Token { get; set; }
+        // [{ name }] : sert au frontend à afficher l'administration ; l'API vérifie les rôles dans le jeton
+        public object[] Roles { get; set; } = [];
     }
 }
