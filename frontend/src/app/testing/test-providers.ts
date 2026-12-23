@@ -9,12 +9,10 @@ import {ConfirmationService, MessageService} from 'primeng/api';
 import {DialogService} from 'primeng/dynamicdialog';
 import {shoppingListFeature} from '@app/store/shoppinglist/shoppinglist.reducer';
 import {authFeature} from '@app/store/auth/auth.reducer';
-import {userFeature} from '@app/store/user/user.reducer';
-import {archiveFeature} from '@app/store/archive/archive.reducer';
 import {partFeature} from '@app/store/part/part.reducer';
 import {categoryFeature} from '@app/store/category/category.reducer';
 
-const features = [shoppingListFeature, authFeature, userFeature, archiveFeature, partFeature, categoryFeature];
+const features = [shoppingListFeature, authFeature, partFeature, categoryFeature];
 
 /** Initial state of the whole store, built from each feature's own initial state. */
 export const initialTestState = Object.fromEntries(

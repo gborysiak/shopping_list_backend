@@ -26,7 +26,7 @@ export const authReducer = createReducer(
   on(AuthActions.loginLocalstorage, (state, action) => {
     return {...state, loginUser: action.data}
   }),
-  on(AuthActions.refreshTokenSuccess, (state, action) => {
+  on(AuthActions.profileUpdated, (state, action) => {
     return {...state, loginUser: action.data}
   }),
 

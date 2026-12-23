@@ -33,13 +33,15 @@ Les chemins de ce chapitre sont relatifs à `frontend/`.
 
 ### 3.1 Points d'entrée
 
-Tous exigent l'en-tête `Authorization: Bearer <jeton>`, sauf `login` et `subscribe`.
+Tous exigent l'en-tête `Authorization: Bearer <jeton>`, sauf `login`, `subscribe`, `forgot-password` et `reset-password`.
 
 | Méthode | Chemin | Rôle |
 |---|---|---|
 | POST | `/api/User/subscribe` | Demander un compte (`name`, `username`, `password`, `email`), voir 3.5 |
 | POST | `/api/User/login` | Obtenir un jeton (`username`, `password`) |
 | POST | `/api/User/logout` | Révoquer tous les jetons de l'utilisateur |
+| POST | `/api/User/forgot-password` | Envoyer un lien de réinitialisation (`login` : nom ou courriel) |
+| POST | `/api/User/reset-password` | Changer le mot de passe (`id`, `token`, `password`) |
 | GET | `/api/User` | Administrateur : lister les comptes |
 | POST | `/api/User/{id}/approve`, `/api/User/{id}/block` | Administrateur : approuver ou débloquer, bloquer |
 | POST, DELETE | `/api/User/{id}/admin` | Administrateur : donner ou retirer le rôle |
@@ -50,7 +52,10 @@ Tous exigent l'en-tête `Authorization: Bearer <jeton>`, sauf `login` et `subscr
 | GET, PUT, DELETE | `/api/Part/{id}` | Lire, modifier, supprimer |
 | GET, POST, PUT | `/api/ShoppingList` | Lister, créer, modifier (articles inclus) |
 | GET, DELETE | `/api/ShoppingList/{id}` | Lire, supprimer |
+| POST | `/api/ShoppingList/{id}/Item` | Ajouter une ligne |
 | PUT, DELETE | `/api/ShoppingList/{id}/Item/{itemId}` | Modifier ou retirer une ligne |
+| POST, DELETE | `/api/ShoppingList/{id}/archive` | Mettre une liste de côté, la restaurer. `GET /api/ShoppingList?archived=true` liste les listes mises de côté |
+| GET, PUT | `/api/profil` | Lire et modifier son profil (`name`, `email`, `currentPassword`, `newPassword`) ; le nom de compte n'est pas modifiable |
 | POST | `/api/ResetShoppingList` | Remettre toutes les lignes en « non acheté » |
 
 `BonneAffaireController.cs` est exclu de la compilation.
@@ -62,7 +67,7 @@ Tous exigent l'en-tête `Authorization: Bearer <jeton>`, sauf `login` et `subscr
 | `AspNetUsers` (et tables Identity) | `Id`, `UserName`, `Email`, `name`, `createdAt`, `SecurityStamp` |
 | `Categories` | `id`, `name`, `OwnerId` |
 | `Parts` | `id`, `name`, `categoryId`, `dateCreated`, `OwnerId` |
-| `shoppinglists` | `Id`, `Name`, `OwnerId` |
+| `shoppinglists` | `Id`, `Name`, `OwnerId`, `ArchivedAt` |
 | `shoppinglistitem` | `Id`, `ShoppingListId`, `PartRefId`, `Quantity`, `Purchased`, `PurchaseDate` |
 
 Chaque utilisateur ne voit et ne modifie que ses données (`OwnerId`, fixé par le serveur à partir du jeton).
@@ -72,7 +77,9 @@ Chaque utilisateur ne voit et ne modifie que ses données (`OwnerId`, fixé par 
 - JWT signé en HS256, émetteur et audience vérifiés, durée `Jwt:ExpiresMinutes` (1440 par défaut).
 - Révocation : le jeton porte le « security stamp » de l'utilisateur, vérifié en base à chaque requête.
 - Verrouillage de compte après des échecs répétés (réglages Identity par défaut).
-- `login` et `subscribe` : 10 requêtes par minute et par adresse IP.
+- `login`, `subscribe`, `forgot-password`, `reset-password` : 10 requêtes par minute et par adresse IP.
+- Toutes les routes `/api` : 300 requêtes par minute et par utilisateur (par adresse IP sans connexion), 1 Mo par requête.
+- Noms limités à 100 caractères, quantités de 0 à 100 000, 500 lignes par liste.
 - En-têtes `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `frame-ancestors 'none'` ; HSTS hors développement.
 
 ### 3.4 Configuration
@@ -87,7 +94,8 @@ Chaque utilisateur ne voit et ne modifie que ses données (`OwnerId`, fixé par 
 | `Mail:Admin` | `Mail__Admin` | Destinataire des demandes d'inscription (`postmaster@borysiak.com` par défaut) |
 | `Mail:From` | `Mail__From` | Expéditeur (le destinataire par défaut) |
 | `Mail:Host`, `Mail:Port` | `Mail__Host`, `Mail__Port` | Relais SMTP sans authentification (`localhost:25`, postfix) |
-| `Mail:Directory` | `Mail__Directory` | Environnement `Development` seulement : écrit la demande dans un fichier texte de ce dossier au lieu d'envoyer le courriel (`mail-dev`, sous `backend/`, dans `appsettings.Development.json`). Vider la valeur pour envoyer réellement |
+| `App:Url` | `App__Url` | Adresse publique de l'application, pour les liens des courriels. À défaut, la première valeur de `Cors:Origins` |
+| `Mail:Directory` | `Mail__Directory` | Environnement `Development` seulement : écrit chaque courriel dans un fichier texte de ce dossier au lieu de l'envoyer (`mail-dev`, sous `backend/`, dans `appsettings.Development.json`). Vider la valeur pour envoyer réellement |
 
 ### 3.5 Demandes d'inscription et administration
 
@@ -104,7 +112,13 @@ SELECT u.Id, r.Id FROM AspNetUsers u, AspNetRoles r
 WHERE u.UserName = '<utilisateur>' AND r.NormalizedName = 'ROLE_ADMIN';
 ```
 
-Le demandeur n'est pas prévenu automatiquement.
+Le demandeur reçoit un courriel quand sa demande est approuvée (pas lors d'un déblocage ni d'un refus). Si l'envoi échoue, l'approbation reste acquise et l'administrateur est averti.
+
+### 3.6 Mot de passe oublié
+
+Lien « Mot de passe oublié » de l'écran de connexion. La réponse est la même que le compte existe ou non ; les demandes en attente et les comptes bloqués ne reçoivent rien. Le lien `<App:Url>/reset-password#id=…&token=…` vaut une heure et une seule fois ; changer le mot de passe ferme les sessions ouvertes.
+
+Les clés qui signent ces liens sont celles de la protection des données d'ASP.NET : si le compte du service ne peut pas les enregistrer, les liens envoyés avant un redémarrage cessent de fonctionner.
 
 ## 4. Développement
 
@@ -131,8 +145,9 @@ Secrets : après un clone, activer le contrôle avant commit (voir `SECURITE.md`
 
 ## 5. Limites connues
 
-- Le frontend appelle des routes absentes de l'API : `auth/*`, `profil`, `role`, `user/friends`, `PUT user/{id}`, `archiv`, `ShoppingList/{id}/archivedPart`, `POST ShoppingList/{id}/Item`. Les fonctions correspondantes ne marchent pas.
-- N'importe qui peut envoyer une demande d'inscription (10 par minute et par adresse IP) ; un administrateur les valide (voir 3.5). Pas de changement de mot de passe ni de modification de compte.
+- Le jeton n'est pas renouvelé : on se reconnecte après `Jwt:ExpiresMinutes` (24 h par défaut ; augmenter la valeur si nécessaire).
+- Le profil ne gère pas d'avatar, et changer de courriel ne demande pas de confirmation à la nouvelle adresse.
+- N'importe qui peut envoyer une demande d'inscription (10 par minute et par adresse IP) ; un administrateur les valide (voir 3.5). Pas de modification du nom ou du courriel d'un compte.
 - Pas de politique CSP complète.
 - Aucun test automatisé côté API.
 - EF Core et `Identity.EntityFrameworkCore` restent en version 9, qui n'est plus maintenue : Pomelo n'a pas encore de version EF Core 10. Les monter ensemble dès qu'elle existe.
@@ -390,3 +405,122 @@ curl -i https://shopping-dev.borysiak.com/api/Category   # 401 sans jeton
 Ensuite, retirer les secrets de `/var/www/html/shoppinglist-dev/appsettings.json` : les variables les remplacent.
 
 Retour arrière : `sudo systemctl revert dotnet-api-dev`, remettre le dossier sauvegardé, puis `sudo systemctl restart dotnet-api-dev`. Restaurer aussi la base si elle a été migrée (voir 6.5).
+
+### 6.8 Serveur de développement : livrer une version
+
+Backend et frontend partent ensemble : `build.ps1` place Angular dans le `wwwroot` de l'API.
+
+#### Préparation (une seule fois)
+
+Sur le poste Windows : `pip install paramiko`, et dans `~\.ssh\config` (utilisé par `ssh` et `scp`, donc par `update-db.ps1`) :
+
+```text
+Host <serveur>
+    Port 49155
+```
+
+Sur le serveur, donner le dossier au compte de déploiement, lisible par le service. Le dossier est sous `/var/www/html` : **nginx (`www-data`) ne doit pas pouvoir le lire**, sinon `appsettings.json` est téléchargeable. Le service tourne donc sous un compte à part :
+
+```bash
+id shopping || sudo useradd --system --no-create-home --shell /usr/sbin/nologin shopping
+sudo chown -R <utilisateur>:shopping /var/www/html/shoppinglist-dev
+sudo chmod -R u=rwX,g=rX,o= /var/www/html/shoppinglist-dev
+sudo find /var/www/html/shoppinglist-dev -type d -exec chmod g+s {} +
+```
+
+Puis `sudo systemctl edit dotnet-api-dev`, ajouter ce qui suit et redémarrer le service :
+
+```ini
+[Service]
+User=shopping
+Group=shopping
+# dossier des clés qui signent les liens « mot de passe oublié »
+StateDirectory=shopping-list-dev
+Environment=HOME=/var/lib/shopping-list-dev
+```
+
+Vérifier avec l'adresse du site servi depuis `/var/www/html` : la réponse doit être 403 ou 404.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://<domaine>/shoppinglist-dev/appsettings.json
+```
+
+#### À chaque version
+
+1. **Construire** (Windows, à la racine du dépôt) :
+
+```powershell
+.\build.ps1 -Configuration Staging
+```
+
+2. **Arrêter et sauvegarder** (serveur) :
+
+```bash
+sudo systemctl stop dotnet-api-dev
+sudo cp -a /var/www/html/shoppinglist-dev ~/shoppinglist-dev.$(date +%F-%H%M)
+```
+
+3. **Mettre à jour la base** (Windows), avant de démarrer la nouvelle version :
+
+```powershell
+.\deploy\update-db.ps1 -Server <utilisateur>@<serveur> -Database <base>
+```
+
+La base est sauvegardée d'abord, dans le dossier personnel du serveur.
+
+4. **Envoyer** (Windows) :
+
+```powershell
+$env:DEPLOY_HOST = '<serveur>'
+$env:DEPLOY_USER = '<utilisateur>'
+$env:DEPLOY_PASSWORD = Read-Host -MaskInput 'Mot de passe SSH'   # ou $env:DEPLOY_KEY = '<chemin de la clé privée>'
+python .\deploy\deploy_dotnet.py
+Remove-Item Env:DEPLOY_PASSWORD
+```
+
+Le script vide `wwwroot`, puis copie `publish\`. Les `appsettings*.json` du serveur sont conservés.
+
+5. **Démarrer et vérifier** (serveur) :
+
+```bash
+sudo systemctl start dotnet-api-dev
+systemctl is-active dotnet-api-dev
+journalctl -u dotnet-api-dev -n 50
+curl -i https://shopping-dev.borysiak.com/api/Category   # 401 sans jeton
+curl https://shopping-dev.borysiak.com/robots.txt        # Disallow: /
+```
+
+Puis, dans le navigateur : connexion, listes, archive, profil, mot de passe oublié.
+
+#### Retour arrière
+
+```bash
+sudo systemctl stop dotnet-api-dev
+sudo mv /var/www/html/shoppinglist-dev ~/shoppinglist-dev.failed
+sudo cp -a ~/shoppinglist-dev.<date> /var/www/html/shoppinglist-dev
+sudo systemctl start dotnet-api-dev
+```
+
+Une colonne ajoutée en base peut rester ; restaurer la base seulement si la migration a modifié ou supprimé des données (voir 6.5). Les sauvegardes contiennent la configuration et les données : supprimer les anciennes.
+
+#### Mise à jour de .NET (correctifs)
+
+Les paquets du projet ne mettent pas à jour le runtime du serveur :
+
+```bash
+sudo bash ~/dotnet-install.sh --channel 10.0 --runtime aspnetcore --install-dir /opt/dotnet10
+sudo systemctl restart dotnet-api-dev
+/opt/dotnet10/dotnet --list-runtimes
+```
+
+#### Dépannage du déploiement
+
+| Message | Cause et correction |
+|---|---|
+| `Database` ne correspond pas au modèle | Nom limité aux lettres, chiffres, `_` et `-` |
+| `not found in known_hosts` | Se connecter une fois avec `ssh` (voir `deploy/README.md`) |
+| `TimeoutError` (WinError 10060) | Port 49155 injoignable ; vérifier le pare-feu (l'IPv6 et l'IPv4 sont essayées) |
+| `AuthenticationException` | `DEPLOY_PASSWORD` ou `DEPLOY_KEY` absent ou refusé |
+| `PermissionError: [Errno 13]` | Droits du dossier : voir Préparation |
+
+Après un envoi interrompu, `wwwroot` est incomplet : relancer le script ou revenir en arrière.

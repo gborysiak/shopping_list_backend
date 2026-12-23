@@ -4,7 +4,6 @@ import {Observable, retry} from "rxjs";
 import {catchError} from "rxjs/operators";
 import {environment} from "../../environments/environment";
 import {ShoppingList} from "../entities/ShoppingList";
-import {PartArchive} from "../entities/PartArchive";
 import { ShoppingListItem } from '../entities/ShoppingListItem';
 import {HttpErrorHandlerService} from "./http-error-handler.service";
 
@@ -66,15 +65,21 @@ export class ShoppingListService  {
     );
   }
 
-  archivePart(shoppingListId: number) {
-    return this.httpClient.post<ShoppingListItem[]>(`${this.api}/ShoppingList/${shoppingListId}/archivedPart`, null).pipe(
+  getArchivedShoppingLists(): Observable<ShoppingList[]> {
+    return this.httpClient.get<ShoppingList[]>(`${this.api}/ShoppingList?archived=true`).pipe(
       catchError(error => this.httpErrorHandler.handle(error))
     );
   }
 
-  loadAllPartArchive(): Observable<PartArchive[]> {
-    return this.httpClient.get<PartArchive[]>(`${this.api}/archiv`).pipe(
-      retry(3)
+  archiveShoppingList(shoppingListId: number) {
+    return this.httpClient.post<void>(`${this.api}/ShoppingList/${shoppingListId}/archive`, null).pipe(
+      catchError(error => this.httpErrorHandler.handle(error))
+    );
+  }
+
+  restoreShoppingList(shoppingListId: number) {
+    return this.httpClient.delete<void>(`${this.api}/ShoppingList/${shoppingListId}/archive`).pipe(
+      catchError(error => this.httpErrorHandler.handle(error))
     );
   }
 }

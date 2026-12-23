@@ -22,7 +22,7 @@ export class ShoppingListEffects {
   private partCreated  = 'part.created';
   private partUpdated  = 'part.updated';
   private partDeleted  = 'part.deleted';
-  private partArchived  = 'part.archived';
+  private listArchived  = 'shoppinglist.archived';
 
 
   loadShoppingLists$ = createEffect(() => {
@@ -161,20 +161,20 @@ export class ShoppingListEffects {
     )
   });
 
-  archiviereArtikel$ = createEffect(() => {
+  archiveList$ = createEffect(() => {
     return this.actions$.pipe(
-      ofType(ShoppingListActions.archiveItem),
-      concatMap(inputData => this.ShoppingListService.archivePart(inputData.shoppingId).pipe(
-        map(data => ShoppingListActions.archiveItemSuccess({data: data})),
-        catchError(error => of(ShoppingListActions.archiveItemFailure({error})))
+      ofType(ShoppingListActions.archiveList),
+      concatMap(({shoppingId}) => this.ShoppingListService.archiveShoppingList(shoppingId).pipe(
+        map(() => ShoppingListActions.archiveListSuccess({shoppingId})),
+        catchError(error => of(ShoppingListActions.archiveListFailure({error})))
       ))
     )
   });
 
-  archiviereArtikelSuccess$ = createEffect(() => {
+  archiveListSuccess$ = createEffect(() => {
     return this.actions$.pipe(
-      ofType(ShoppingListActions.archiveItemSuccess),
-      this.navigateToHomeWithMessage(this.partArchived),
+      ofType(ShoppingListActions.archiveListSuccess),
+      this.navigateToHomeWithMessage(this.listArchived),
       this.loadAllShoppingList()
     )
   });

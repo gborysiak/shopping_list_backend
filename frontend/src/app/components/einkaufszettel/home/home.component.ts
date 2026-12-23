@@ -41,8 +41,9 @@ export class HomeComponent implements OnInit {
   constructor(private store: Store, private logger: LoggerService) {
   }
 
-  archivePurchasedItems(shoppingList: ShoppingList) {
-    this.store.dispatch(ShoppingListActions.archiveItem({ shoppingId: shoppingList.id }));
+  /** Puts the whole list aside; it can be restored from the archive page. */
+  archiveShoppingList(shoppingList: ShoppingList) {
+    this.store.dispatch(ShoppingListActions.archiveList({ shoppingId: shoppingList.id }));
   }
 
   ngOnInit(): void {

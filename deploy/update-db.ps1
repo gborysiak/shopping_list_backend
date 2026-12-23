@@ -2,7 +2,7 @@
 # Usage: .\update-db.ps1 -Server utilisateur@serveur -Database nom_de_la_base [-GenerateOnly]
 param(
     [string]$Server,
-    [ValidatePattern('^[A-Za-z0-9_]+$')][string]$Database,
+    [ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_-]*$')][string]$Database,
     [switch]$GenerateOnly
 )
 

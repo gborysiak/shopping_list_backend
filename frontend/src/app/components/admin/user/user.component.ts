@@ -1,7 +1,7 @@
 import {Component, OnInit, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {Observable} from 'rxjs';
-import {ConfirmationService, PrimeTemplate} from 'primeng/api';
+import {ConfirmationService, MessageService, PrimeTemplate} from 'primeng/api';
 import {TableModule} from 'primeng/table';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {AdminUser} from '../../../entities/user';
@@ -17,7 +17,7 @@ export class UserComponent implements OnInit {
   readonly users = signal<AdminUser[]>([]);
 
   constructor(private userService: UserService, private confirmationService: ConfirmationService,
-              private translate: TranslateService) {
+              private translate: TranslateService, private messageService: MessageService) {
   }
 
   ngOnInit(): void {
@@ -25,7 +25,15 @@ export class UserComponent implements OnInit {
   }
 
   approve(user: AdminUser) {
-    this.run(this.userService.approveUser(user.id));
+    this.userService.approveUser(user.id).subscribe({
+      next: response => {
+        if (response && !response.mailSent) {
+          this.messageService.add({severity: 'warn', summary: this.translate.instant('admin-user.mailFailed')});
+        }
+        this.load();
+      },
+      error: () => this.load()
+    });
   }
 
   block(user: AdminUser) {

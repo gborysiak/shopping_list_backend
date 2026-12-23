@@ -1,5 +1,6 @@
 """Envoie publish\\ (voir build.ps1) sur le serveur de développement par SFTP."""
 import os
+import socket
 from pathlib import Path
 
 import paramiko
@@ -22,7 +23,9 @@ if not (publish / "wwwroot" / "index.html").is_file():
 SSH_Client = paramiko.SSHClient()
 # seul un serveur déjà présent dans ~/.ssh/known_hosts est accepté (voir README.md)
 SSH_Client.load_system_host_keys()
-SSH_Client.connect(hostname=hostName, port=port, username=userName, password=password, key_filename=key_filename)
+# create_connection essaie toutes les adresses ; paramiko seul s'arrête sur une IPv6 muette
+sock = socket.create_connection((hostName, port), timeout=10)
+SSH_Client.connect(hostname=hostName, port=port, username=userName, password=password, key_filename=key_filename, sock=sock)
 sftp_client = SSH_Client.open_sftp()
 sftp_client.chdir(remoteFilePath)
 

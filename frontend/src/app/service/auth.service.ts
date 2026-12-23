@@ -27,17 +27,27 @@ export class AuthService {
 
   register(user: User) {
     return this.httpClient.post<User>(`${this.api}/User/subscribe`, user).pipe(
-      // l'API explique le refus (mot de passe trop faible, nom déjà pris) dans un texte brut
-      catchError(error => typeof error.error === 'string'
-        ? this.httpErrorHandler.handleWithSummary(error, error.error)
-        : this.httpErrorHandler.handle(error))
+      catchError(error => this.explain(error))
     );
   }
 
-  confirmRegistrationToken(token: string) {
-    return this.httpClient.post<string>(`${this.api}/auth/confirm?token=${encodeURIComponent(token)}`, token).pipe(
-      catchError(error => this.httpErrorHandler.handle(error))
+  forgotPassword(login: string) {
+    return this.httpClient.post<void>(`${this.api}/User/forgot-password`, {login}).pipe(
+      catchError(error => this.explain(error))
     );
+  }
+
+  resetPassword(id: number, token: string, password: string) {
+    return this.httpClient.post<void>(`${this.api}/User/reset-password`, {id, token, password}).pipe(
+      catchError(error => this.explain(error))
+    );
+  }
+
+  // l'API explique les refus (mot de passe trop faible, lien expiré) dans un texte brut
+  private explain(error: {error?: unknown}) {
+    return typeof error.error === 'string'
+      ? this.httpErrorHandler.handleWithSummary(error, error.error)
+      : this.httpErrorHandler.handle(error);
   }
 
   // revokes the token server-side; no error toast, the caller logs out locally either way
@@ -45,11 +55,6 @@ export class AuthService {
     return this.httpClient.post<void>(`${this.api}/User/logout`, null);
   }
 
-  refreshToken(token: string) {
-    return this.httpClient.post<User>(`${this.api}/auth/refresh-token`, token).pipe(
-      catchError(error => this.httpErrorHandler.handle(error))
-    );
-  }
 
   saveLoginStateToLocalStorage(user: User | null) {
     if (user) {

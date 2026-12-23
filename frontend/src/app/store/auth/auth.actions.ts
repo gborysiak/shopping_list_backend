@@ -14,9 +14,8 @@ export const AuthActions = createActionGroup({
     'Login Success': props<{ data: User }>(),
     'Login Failure': props<{ error: HttpErrorResponse }>(),
 
-    'Refresh Token': props<{ data: string }>(),
-    'Refresh Token Success': props<{ data: User }>(),
-    'Refresh Token Failure': props<{ error: HttpErrorResponse }>(),
+    // the user edited their name or email
+    'Profile Updated': props<{ data: User }>(),
 
     'Logout': emptyProps(),
     'Logout Success': emptyProps(),

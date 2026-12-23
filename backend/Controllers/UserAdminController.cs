@@ -1,4 +1,5 @@
 using dotnet_api.Models;
+using dotnet_api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +17,13 @@ namespace dotnet_api.Controllers
     {
         private readonly UserManager<User> userManager;
         private readonly RoleManager<Role> roleManager;
+        private readonly AccountMailer mailer;
 
-        public UserAdminController(UserManager<User> userManager, RoleManager<Role> roleManager)
+        public UserAdminController(UserManager<User> userManager, RoleManager<Role> roleManager, AccountMailer mailer)
         {
             this.userManager = userManager;
             this.roleManager = roleManager;
+            this.mailer = mailer;
         }
 
         [HttpGet]
@@ -38,7 +41,7 @@ namespace dotnet_api.Controllers
                 name = u.name,
                 email = u.Email,
                 createdAt = u.createdAt,
-                status = !IsBlocked(u) ? "active" : u.EmailConfirmed ? "blocked" : "pending",
+                status = !u.IsBlocked() ? "active" : u.EmailConfirmed ? "blocked" : "pending",
                 isAdmin = admins.Contains(u.Id),
                 isSelf = u.Id.ToString() == me
             }));
@@ -46,13 +49,34 @@ namespace dotnet_api.Controllers
 
         // accepte une demande ou débloque un compte
         [HttpPost("{id:int}/approve")]
-        public Task<IActionResult> Approve(int id) => Change(id, user =>
+        public async Task<IActionResult> Approve(int id)
         {
-            user.LockoutEnd = null;
-            user.AccessFailedCount = 0;
-            user.EmailConfirmed = true;
-            return Task.FromResult(IdentityResult.Success);
-        });
+            User? requester = null;
+            var result = await Change(id, user =>
+            {
+                // seule une demande en attente est annoncée, pas un déblocage
+                if (user.IsBlocked() && !user.EmailConfirmed)
+                    requester = user;
+
+                user.LockoutEnd = null;
+                user.AccessFailedCount = 0;
+                user.EmailConfirmed = true;
+                return Task.FromResult(IdentityResult.Success);
+            });
+
+            if (result is not OkResult || requester == null)
+                return result;
+
+            var body = $"""
+                Bonjour {requester.name},
+
+                Votre demande d'inscription « {requester.UserName} » a été acceptée.
+                Vous pouvez vous connecter : {this.mailer.AppUrl}
+                """;
+            // l'approbation reste acquise même si le courriel ne part pas : l'administrateur en est informé
+            var mailSent = await this.mailer.TrySend(requester.Email!, "Liste de courses : demande acceptée", body);
+            return Ok(new { mailSent });
+        }
 
         [HttpPost("{id:int}/block")]
         public Task<IActionResult> Block(int id) => Change(id, user =>
@@ -66,7 +90,7 @@ namespace dotnet_api.Controllers
         [HttpPost("{id:int}/admin")]
         public Task<IActionResult> AddAdmin(int id) => Change(id, async user =>
         {
-            if (IsBlocked(user))
+            if (user.IsBlocked())
                 return IdentityResult.Failed(new IdentityError { Description = "Compte non actif" });
 
             if (!await this.roleManager.RoleExistsAsync(Role.Admin))
@@ -115,7 +139,5 @@ namespace dotnet_api.Controllers
 
         private IActionResult Result(IdentityResult result) =>
             result.Succeeded ? Ok() : BadRequest(string.Join(",", result.Errors.Select(e => e.Description)));
-
-        private static bool IsBlocked(User user) => user.LockoutEnd > DateTimeOffset.UtcNow.AddYears(1);
     }
 }

@@ -12,6 +12,7 @@ namespace dotnet_api.Models
         public int PartRefId { get; set; }
         //public Part part { get; set; }
         [Required]
+        [Range(0, 100000)]
         public float Quantity { get; set; }
         [Required]
         public bool Purchased { get; set; }

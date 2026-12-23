@@ -1,5 +1,6 @@
 using dotnet_api.Data;
 using dotnet_api.Models;
+using dotnet_api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -70,10 +71,24 @@ builder.Services
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // toutes les routes de l'API : 300 requêtes par minute et par utilisateur (par IP sans connexion)
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        context.Request.Path.StartsWithSegments("/api")
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) })
+            : RateLimitPartition.GetNoLimiter("fichiers"));
     options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
+
+// les listes tiennent largement dans 1 Mo
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1_000_000);
+
+// courriels des comptes ; le lien de réinitialisation du mot de passe vaut une heure
+builder.Services.AddSingleton<AccountMailer>();
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
 
 // Register ProblemDetails service
 builder.Services.AddProblemDetails();
@@ -114,8 +129,9 @@ app.Use(async (context, next) =>
 app.UseCors(options => options
     .WithOrigins(app.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
     .AllowAnyMethod().AllowAnyHeader());
-app.UseRateLimiter();
 app.UseAuthentication();
+// après l'authentification : la limite globale est comptée par utilisateur
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

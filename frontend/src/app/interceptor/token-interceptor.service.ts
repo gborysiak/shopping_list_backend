@@ -10,8 +10,8 @@ import {environment} from "../../environments/environment";
 const publicAuthUrls = [
   '/User/login',
   '/User/subscribe',
-  '/auth/confirm',
-  '/auth/refresh-token'
+  '/User/forgot-password',
+  '/User/reset-password'
 ];
 
 export const tokenInterceptor: HttpInterceptorFn = (request, next) => {

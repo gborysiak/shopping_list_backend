@@ -43,8 +43,8 @@ export const ShoppingListActions = createActionGroup({
     'Delete Item Success': props<{ data: ShoppingListItem }>(),
     'Delete Item Failure': props<{ error: HttpErrorResponse }>(),
 
-    'Archive Item': props<{ shoppingId: number }>(),
-    'Archive Item Success': props<{ data: ShoppingListItem[] }>(),
-    'Archive Item Failure': props<{ error: HttpErrorResponse }>(),
+    'Archive List': props<{ shoppingId: number }>(),
+    'Archive List Success': props<{ shoppingId: number }>(),
+    'Archive List Failure': props<{ error: HttpErrorResponse }>(),
   }
 });

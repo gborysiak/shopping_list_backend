@@ -15,7 +15,7 @@ describe('AuthEffects', () => {
 
   beforeEach(() => {
     service = jasmine.createSpyObj<AuthService>('AuthService',
-      ['register', 'login', 'logout', 'refreshToken', 'saveLoginStateToLocalStorage']);
+      ['register', 'login', 'logout', 'saveLoginStateToLocalStorage']);
     ctx = setupEffects(AuthEffects, [{provide: AuthService, useValue: service}]);
   });
 
@@ -73,14 +73,9 @@ describe('AuthEffects', () => {
     });
   });
 
-  describe('refresh token', () => {
-    it('emits refreshTokenSuccess and persists the refreshed user', async () => {
-      service.refreshToken.and.returnValue(of(user));
-
-      expect(await ctx.emitted(ctx.effects.refreshToken$, AuthActions.refreshToken({data: 'old'})))
-        .toEqual([AuthActions.refreshTokenSuccess({data: user})]);
-
-      await ctx.emitted(ctx.effects.refreshTokenSuccess$, AuthActions.refreshTokenSuccess({data: user}));
+  describe('profile', () => {
+    it('persists the updated user', async () => {
+      await ctx.emitted(ctx.effects.profileUpdated$, AuthActions.profileUpdated({data: user}));
 
       expect(service.saveLoginStateToLocalStorage).toHaveBeenCalledOnceWith(user);
     });

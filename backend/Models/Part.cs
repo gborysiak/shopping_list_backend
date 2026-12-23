@@ -7,6 +7,7 @@ namespace dotnet_api.Models
     {
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int id { get; set; }
+        [RegularExpression(@"[\s\S]{0,100}", ErrorMessage = "100 caractères maximum")]
         public string name { get; set; }
 
         public int categoryId { get; set; }

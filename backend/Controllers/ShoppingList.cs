@@ -24,12 +24,35 @@ namespace dotnet_api.Controllers
         private IQueryable<Models.ShoppingList> MyLists =>
             this._apiDbContext.ShoppingLists.Where(l => l.OwnerId == UserId);
 
+        // ?archived=true : les listes mises de côté ; sinon les listes actives
         [HttpGet]
-        public IActionResult Get()
+        public IActionResult Get([FromQuery] bool archived = false)
         {
-            var lists = MyLists.Include(list => list.ShoppingListItem).ToList();
+            var lists = MyLists.Where(list => (list.ArchivedAt != null) == archived)
+                .Include(list => list.ShoppingListItem)
+                .ToList();
 
             return Ok(lists);
+        }
+
+        [HttpPost("{id}/archive")]
+        public IActionResult Archive(int id) => SetArchived(id, DateTime.Now);
+
+        [HttpDelete("{id}/archive")]
+        public IActionResult Restore(int id) => SetArchived(id, null);
+
+        private IActionResult SetArchived(int id, DateTime? archivedAt)
+        {
+            var list = MyLists.FirstOrDefault(l => l.Id == id);
+            if (list == null)
+            {
+                return NotFound();
+            }
+
+            list.ArchivedAt = archivedAt;
+            this._apiDbContext.SaveChanges();
+
+            return Ok();
         }
 
         [HttpGet("{id}")]
@@ -55,7 +78,13 @@ namespace dotnet_api.Controllers
                 return BadRequest();
             }
 
+            // les identifiants sont attribués par la base, jamais par le client
+            list.Id = 0;
+            foreach (var item in list.ShoppingListItem ?? [])
+                item.Id = 0;
+
             list.OwnerId = UserId;
+            list.ArchivedAt = null;
             this._apiDbContext.ShoppingLists.Add(list);
             this._apiDbContext.SaveChanges();
 
@@ -110,6 +139,8 @@ namespace dotnet_api.Controllers
             }
 
             list.OwnerId = UserId;
+            // une mise à jour ne change pas l'état d'archive, quoi qu'envoie le client
+            list.ArchivedAt = MyLists.Where(l => l.Id == list.Id).Select(l => l.ArchivedAt).First();
             this._apiDbContext.ShoppingLists.Update(list);
             this._apiDbContext.SaveChanges();
 
@@ -156,6 +187,27 @@ namespace dotnet_api.Controllers
             return this._apiDbContext.ShoppingListItem.FirstOrDefault(i => i.Id == itemId
                 && EF.Property<int?>(i, "ShoppingListId") == id
                 && this._apiDbContext.ShoppingLists.Any(l => l.Id == id && l.OwnerId == uid));
+        }
+
+        [HttpPost("{id}/Item")]
+        public IActionResult CreateItem(int id, [FromBody] Models.ShoppingListItem item)
+        {
+            var list = MyLists.Include(l => l.ShoppingListItem).FirstOrDefault(l => l.Id == id);
+            if (list == null)
+            {
+                return NotFound();
+            }
+
+            if (!OwnsParts([item.PartRefId]) || list.ShoppingListItem.Count >= 500)
+            {
+                return BadRequest();
+            }
+
+            item.Id = 0;
+            list.ShoppingListItem.Add(item);
+            this._apiDbContext.SaveChanges();
+
+            return Ok(item);
         }
 
         [HttpPut("{id}/Item/{itemId}")]
