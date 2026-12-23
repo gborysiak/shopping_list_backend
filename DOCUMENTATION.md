@@ -419,12 +419,30 @@ Host <serveur>
     Port 49155
 ```
 
-Sur le serveur, donner le dossier au compte de déploiement, lisible par le service :
+Sur le serveur, donner le dossier au compte de déploiement, lisible par le service. Le dossier est sous `/var/www/html` : **nginx (`www-data`) ne doit pas pouvoir le lire**, sinon `appsettings.json` est téléchargeable. Le service tourne donc sous un compte à part :
 
 ```bash
-sudo chown -R <utilisateur>:www-data /var/www/html/shoppinglist-dev
+id shopping || sudo useradd --system --no-create-home --shell /usr/sbin/nologin shopping
+sudo chown -R <utilisateur>:shopping /var/www/html/shoppinglist-dev
 sudo chmod -R u=rwX,g=rX,o= /var/www/html/shoppinglist-dev
 sudo find /var/www/html/shoppinglist-dev -type d -exec chmod g+s {} +
+```
+
+Puis `sudo systemctl edit dotnet-api-dev`, ajouter ce qui suit et redémarrer le service :
+
+```ini
+[Service]
+User=shopping
+Group=shopping
+# dossier des clés qui signent les liens « mot de passe oublié »
+StateDirectory=shopping-list-dev
+Environment=HOME=/var/lib/shopping-list-dev
+```
+
+Vérifier avec l'adresse du site servi depuis `/var/www/html` : la réponse doit être 403 ou 404.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://<domaine>/shoppinglist-dev/appsettings.json
 ```
 
 #### À chaque version
