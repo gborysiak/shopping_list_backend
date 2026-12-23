@@ -5,10 +5,6 @@ import {categoryFeature} from './category/category.reducer';
 import {CategorysActions} from './category/category.actions';
 import {partFeature} from './part/part.reducer';
 import {PartsActions} from './part/part.actions';
-import {userFeature} from './user/user.reducer';
-import {UserActions} from './user/user.actions';
-import {archiveFeature} from './archive/archive.reducer';
-import {ArchiveActions} from './archive/archive.actions';
 import {authFeature} from './auth/auth.reducer';
 import {AuthActions} from './auth/auth.actions';
 import {User} from '@app/entities/user';
@@ -69,34 +65,6 @@ describe('reducers', () => {
     });
   });
 
-  describe('user', () => {
-    it('starts with empty lists', () => {
-      expect(userFeature.reducer(undefined, init)).toEqual({usersFriends: [], users: [], roles: []});
-    });
-
-    it('stores friends, users and roles independently', () => {
-      const user: User = {id: 1, username: 'a', password: ''};
-
-      let state = userFeature.reducer(undefined, UserActions.loadUsersSuccess({data: [user]}));
-      state = userFeature.reducer(state, UserActions.loadUsersFriendsSuccess({data: []}));
-      state = userFeature.reducer(state, UserActions.loadRolesSuccess({data: [{id: 1, name: 'ROLE_ADMIN'}]}));
-
-      expect(state.users).toEqual([user]);
-      expect(state.usersFriends).toEqual([]);
-      expect(state.roles).toEqual([{id: 1, name: 'ROLE_ADMIN'}]);
-    });
-  });
-
-  describe('archive', () => {
-    it('replaces the archive on load success', () => {
-      expect(archiveFeature.reducer(undefined, init).partsArchive).toEqual([]);
-
-      const state = archiveFeature.reducer(undefined, ArchiveActions.loadArchiveSuccess({data: []}));
-
-      expect(state.partsArchive).toEqual([]);
-    });
-  });
-
   describe('auth', () => {
     const user: User = {username: 'alice', password: '', token: 't'};
 
@@ -104,11 +72,11 @@ describe('reducers', () => {
       expect(authFeature.reducer(undefined, init).loginUser).toBeNull();
     });
 
-    it('stores the user on register, login, refresh and localStorage restore', () => {
+    it('stores the user on register, login, profile update and localStorage restore', () => {
       const actions = [
         AuthActions.registerSuccess({data: user}),
         AuthActions.loginSuccess({data: user}),
-        AuthActions.refreshTokenSuccess({data: user}),
+        AuthActions.profileUpdated({data: user}),
         AuthActions.loginLocalstorage({data: user})
       ];
 

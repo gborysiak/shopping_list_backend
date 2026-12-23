@@ -20,7 +20,7 @@ describe('ShoppingListEffects', () => {
   beforeEach(() => {
     service = jasmine.createSpyObj<ShoppingListService>('ShoppingListService', [
       'getAllShoppingList', 'createShoppingList', 'updateShoppingList', 'deleteShoppingList', 'resetShoppingList',
-      'createItem', 'updateItem', 'deleteItem', 'archivePart'
+      'createItem', 'updateItem', 'deleteItem', 'archiveShoppingList'
     ]);
     service.getAllShoppingList.and.returnValue(of(lists));
     ctx = setupEffects(ShoppingListEffects, [{provide: ShoppingListService, useValue: service}]);
@@ -90,13 +90,13 @@ describe('ShoppingListEffects', () => {
       expect(service.deleteItem).toHaveBeenCalledWith(1, item);
     });
 
-    it('archives the purchased items of a list', async () => {
-      service.archivePart.and.returnValue(of([item]));
+    it('puts a list aside', async () => {
+      service.archiveShoppingList.and.returnValue(of(undefined));
 
-      const result = await ctx.emitted(ctx.effects.archiviereArtikel$, ShoppingListActions.archiveItem({shoppingId: 1}));
+      const result = await ctx.emitted(ctx.effects.archiveList$, ShoppingListActions.archiveList({shoppingId: 1}));
 
-      expect(service.archivePart).toHaveBeenCalledWith(1);
-      expect(result).toEqual([ShoppingListActions.archiveItemSuccess({data: [item]})]);
+      expect(service.archiveShoppingList).toHaveBeenCalledWith(1);
+      expect(result).toEqual([ShoppingListActions.archiveListSuccess({shoppingId: 1})]);
     });
   });
 
@@ -109,7 +109,7 @@ describe('ShoppingListEffects', () => {
       ['create item', () => ctx.effects.createArtikelSuccess$, ShoppingListActions.createItemSuccess({data: item}), 'part.created'],
       ['update item', () => ctx.effects.updateArtikelSuccess$, ShoppingListActions.updateItemSuccess({data: item}), 'part.updated'],
       ['delete item', () => ctx.effects.deleteArtikelSuccess$, ShoppingListActions.deleteItemSuccess({data: item}), 'part.deleted'],
-      ['archive items', () => ctx.effects.archiviereArtikelSuccess$, ShoppingListActions.archiveItemSuccess({data: [item]}), 'part.archived']
+      ['archive list', () => ctx.effects.archiveListSuccess$, ShoppingListActions.archiveListSuccess({shoppingId: 1}), 'shoppinglist.archived']
     ];
 
     for (const [name, effect, action, messageKey] of cases) {

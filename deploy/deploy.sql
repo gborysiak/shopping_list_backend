@@ -455,7 +455,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251108142042_initialMigration') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251108142042_initialMigration', '9.0.10');
+    VALUES ('20251108142042_initialMigration', '9.0.23');
 
     END IF;
 END //
@@ -470,7 +470,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251109162954_version01') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251109162954_version01', '9.0.10');
+    VALUES ('20251109162954_version01', '9.0.23');
 
     END IF;
 END //
@@ -545,7 +545,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251110154241_version02') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251110154241_version02', '9.0.10');
+    VALUES ('20251110154241_version02', '9.0.23');
 
     END IF;
 END //
@@ -632,7 +632,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251111101849_version03') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251111101849_version03', '9.0.10');
+    VALUES ('20251111101849_version03', '9.0.23');
 
     END IF;
 END //
@@ -717,7 +717,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251116171035_version04') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251116171035_version04', '9.0.10');
+    VALUES ('20251116171035_version04', '9.0.23');
 
     END IF;
 END //
@@ -816,7 +816,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251116172504_version05') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251116172504_version05', '9.0.10');
+    VALUES ('20251116172504_version05', '9.0.23');
 
     END IF;
 END //
@@ -1087,7 +1087,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251117064313_version06') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251117064313_version06', '9.0.10');
+    VALUES ('20251117064313_version06', '9.0.23');
 
     END IF;
 END //
@@ -1102,7 +1102,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20251117152235_version07') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20251117152235_version07', '9.0.10');
+    VALUES ('20251117152235_version07', '9.0.23');
 
     END IF;
 END //
@@ -1131,7 +1131,7 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261007160050_version08_owner') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20261007160050_version08_owner', '9.0.10');
+    VALUES ('20261007160050_version08_owner', '9.0.23');
 
     END IF;
 END //
@@ -1174,7 +1174,36 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261018150836_version09_part_category_owner') THEN
 
     INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-    VALUES ('20261018150836_version09_part_category_owner', '9.0.10');
+    VALUES ('20261018150836_version09_part_category_owner', '9.0.23');
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261201171303_version10_shoppinglist_archive') THEN
+
+    ALTER TABLE `shoppinglists` ADD `ArchivedAt` datetime NULL;
+
+    END IF;
+END //
+DELIMITER ;
+CALL MigrationsScript();
+DROP PROCEDURE MigrationsScript;
+
+DROP PROCEDURE IF EXISTS MigrationsScript;
+DELIMITER //
+CREATE PROCEDURE MigrationsScript()
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM `__EFMigrationsHistory` WHERE `MigrationId` = '20261201171303_version10_shoppinglist_archive') THEN
+
+    INSERT INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+    VALUES ('20261201171303_version10_shoppinglist_archive', '9.0.23');
 
     END IF;
 END //

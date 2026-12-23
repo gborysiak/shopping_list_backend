@@ -16,6 +16,11 @@
               <button type="button" class="pi pi-sync ml-6 float-right"
                 (click)="resetShoppingList(shoppingList)"></button>
             </span>
+            <span>
+              <button type="button" class="pi pi-inbox ml-6 float-right text-gray-500"
+                [attr.aria-label]="'archive.archive' | translate" [title]="'archive.archive' | translate"
+                (click)="archiveShoppingList(shoppingList)"></button>
+            </span>
           </h2>
 
           @for (item of shoppingList.shoppingListItem | boughtArticles:false ; track item.id) {
@@ -82,7 +87,10 @@
                   
               <button type="button" class="pi pi-sync ml-6 float-right"
                 (click)="resetShoppingList(shoppingList)"></button>
-            
+              <button type="button" class="pi pi-inbox ml-6 text-gray-500"
+                [attr.aria-label]="'archive.archive' | translate" [title]="'archive.archive' | translate"
+                (click)="archiveShoppingList(shoppingList)"></button>
+
                 <div class="grow"></div>
               </h2>
 

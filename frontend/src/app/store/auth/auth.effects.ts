@@ -62,20 +62,9 @@ export class AuthEffects {
       }),
     ), {dispatch: false});
 
-  refreshToken$ = createEffect(() => {
-    return this.actions$.pipe(
-      ofType(AuthActions.refreshToken),
-      map(action => action.data),
-      concatMap(inputData => this.loginService.refreshToken(inputData).pipe(
-        map(data => AuthActions.refreshTokenSuccess({data: data})),
-        catchError(error => of(AuthActions.refreshTokenFailure({error})))
-      ))
-    )
-  });
-
-  refreshTokenSuccess$ = createEffect(() =>
+  profileUpdated$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(AuthActions.refreshTokenSuccess),
+      ofType(AuthActions.profileUpdated),
       tap((action) => {
         this.loginService.saveLoginStateToLocalStorage(action.data);
       }),

@@ -3,6 +3,8 @@ import {HomeComponent} from "@app/components/einkaufszettel/home/home.component"
 import {EditArtikelComponent} from "@app/components/einkaufszettel/edit-artikel/edit-artikel.component";
 import {LoginComponent} from "@app/components/auth/login/login.component";
 import {RegisterComponent} from "@app/components/auth/register/register.component";
+import {ForgotPasswordComponent} from "@app/components/auth/forgot-password/forgot-password.component";
+import {ResetPasswordComponent} from "@app/components/auth/reset-password/reset-password.component";
 import {authGuard} from "@app/guard/auth-guard";
 import {ArchivComponent} from "@app/components/archiv/archiv.component";
 import {EditEinkaufszettelComponent} from "@app/components/einkaufszettel/edit-einkaufszettel/edit-einkaufszettel.component";
@@ -19,7 +21,8 @@ export const routes: Routes = [
   {path: '', redirectTo: 'home', pathMatch: 'full'},
   {path: 'login', component: LoginComponent},
   {path: 'register', component: RegisterComponent},
-  //{path: 'registration-confirmation', component: RegistrationConfirmationComponent},
+  {path: 'forgot-password', component: ForgotPasswordComponent},
+  {path: 'reset-password', component: ResetPasswordComponent},
   {path: 'home', component: HomeComponent, canActivate: [authGuard]},
   {path: 'einkaufszettel/:einkaufszettelId', component: EditEinkaufszettelComponent, canActivate: [authGuard]},
   {path: 'einkaufszettel', component: EditEinkaufszettelComponent, canActivate: [authGuard]},

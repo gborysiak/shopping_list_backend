@@ -49,6 +49,7 @@
     "category": "Category"
   },
   "shoppinglist": {
+    "archived": "The list has been put aside.",
     "name": "Name *",
     "friends": "Owner",
     "share": "People with access",
@@ -80,7 +81,37 @@
     "deleted": "The item has been deleted.",
     "archived": "The item has been archived."
   },
+  "password": {
+    "forgot": "Forgot your password?",
+    "login": "Username or email",
+    "send": "Send the link",
+    "sent": "If an account matches, a link has been emailed. It is valid for one hour.",
+    "back": "Back to login",
+    "new": "New password",
+    "save": "Save",
+    "done": "Password changed. You can log in.",
+    "again": "Request a new link"
+  },
+  "archive": {
+    "archive": "Put the list aside",
+    "restore": "Restore",
+    "delete": "Delete",
+    "confirm": "Permanently delete the list \"{{name}}\"?",
+    "empty": "No list put aside.",
+    "items": "item(s)"
+  },
+  "profile": {
+    "username": "Account name",
+    "name": "Name",
+    "email": "Email",
+    "newPassword": "New password (leave empty to keep it)",
+    "currentPassword": "Current password (required)",
+    "save": "Save",
+    "saved": "Profile saved.",
+    "passwordSaved": "Password changed. Please log in again."
+  },
   "admin-user": {
+    "mailFailed": "Account approved, but the email to the requester was not sent.",
     "user": "User",
     "created": "Created",
     "status": "Status",

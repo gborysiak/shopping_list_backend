@@ -1,19 +1,32 @@
 <form [formGroup]="profileForm" (ngSubmit)="onSubmit()" class="max-w-xl m-auto">
-  <!-- Name -->
   <div class="mt-2 mb-6">
-    <label class="block text-gray-500 font-bold mb-1 md:mb-0 pr-4" for="name">Name*</label>
-    <input id="name" class="w-full" type="text" pInputText formControlName="name"/>
-  </div>
-  <!-- E-Mail -->
-  <div class="mt-2 mb-6">
-    <label class="block text-gray-500 font-bold mb-1 md:mb-0 pr-4" for="name">E-Mail-Adresse*</label>
-    <input id="email" class="w-full" type="text" pInputText formControlName="email"/>
+    <span class="block text-gray-500 font-bold mb-1">{{ 'profile.username' | translate }}</span>
+    <div class="break-all">{{ username }}</div>
   </div>
 
-  <div class="mt-2">
-    <button type="submit" [disabled]="profileForm.invalid"
-            class="bg-lime-400 rounded-lg px-2 py-2 text-center">
-      Speichern
-    </button>
+  <div class="mt-2 mb-6">
+    <label class="block text-gray-500 font-bold mb-1" for="name">{{ 'profile.name' | translate }}</label>
+    <input id="name" class="w-full" type="text" pInputText maxlength="100" formControlName="name"/>
   </div>
+
+  <div class="mt-2 mb-6">
+    <label class="block text-gray-500 font-bold mb-1" for="email">{{ 'profile.email' | translate }}</label>
+    <input id="email" class="w-full" type="email" pInputText maxlength="100" formControlName="email"/>
+  </div>
+
+  <div class="mt-2 mb-6">
+    <label class="block text-gray-500 font-bold mb-1" for="newPassword">{{ 'profile.newPassword' | translate }}</label>
+    <p-password inputId="newPassword" formControlName="newPassword" autocomplete="new-password"
+                [style]="{'width': '100%'}" [inputStyle]="{'width': '100%'}" [feedback]="false" [toggleMask]="true"/>
+  </div>
+
+  <div class="mt-2 mb-6">
+    <label class="block text-gray-500 font-bold mb-1" for="currentPassword">{{ 'profile.currentPassword' | translate }}</label>
+    <p-password inputId="currentPassword" formControlName="currentPassword" autocomplete="current-password"
+                [style]="{'width': '100%'}" [inputStyle]="{'width': '100%'}" [feedback]="false" [toggleMask]="true"/>
+  </div>
+
+  <button type="submit" [disabled]="profileForm.invalid" class="bg-lime-400 rounded-lg px-2 py-2 text-center">
+    {{ 'profile.save' | translate }}
+  </button>
 </form>

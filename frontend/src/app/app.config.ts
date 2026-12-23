@@ -17,10 +17,6 @@ import {ShoppingListEffects} from '@app/store/shoppinglist/shoppinglist.effects'
 import {shoppingListFeature} from '@app/store/shoppinglist/shoppinglist.reducer';
 import {AuthEffects} from '@app/store/auth/auth.effects';
 import {authFeature} from '@app/store/auth/auth.reducer';
-import {UserEffects} from '@app/store/user/user.effects';
-import {userFeature} from '@app/store/user/user.reducer';
-import {ArchiveEffects} from '@app/store/archive/archive.effects';
-import {archiveFeature} from '@app/store/archive/archive.reducer';
 import {PartEffects} from '@app/store/part/part.effects';
 import {partFeature} from '@app/store/part/part.reducer';
 import {CategoryEffects} from '@app/store/category/category.effects';
@@ -38,11 +34,9 @@ export const appConfig: ApplicationConfig = {
     provideStore(),
     provideState(shoppingListFeature),
     provideState(authFeature),
-    provideState(userFeature),
-    provideState(archiveFeature),
     provideState(partFeature),
     provideState(categoryFeature),
-    provideEffects(ShoppingListEffects, AuthEffects, UserEffects, ArchiveEffects, PartEffects, CategoryEffects),
+    provideEffects(ShoppingListEffects, AuthEffects, PartEffects, CategoryEffects),
     provideStoreDevtools({maxAge: 25, logOnly: !isDevMode(), connectInZone: true}),
     MessageService,
     ConfirmationService,

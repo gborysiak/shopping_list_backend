@@ -49,6 +49,7 @@
       "category" : "$Catégorie"
     },
     "shoppinglist" : {
+    "archived": "Die Liste wurde archiviert.",
       "name": "Name *",
       "friends" : "Besitzer",
       "share" : "Personen mit Zugriff",
@@ -81,7 +82,37 @@
       "deleted": "**L'article a été supprimé.",
       "archived": "**L'article a été archivé"
     },
-        "admin-user": {
+        "password": {
+    "forgot": "Passwort vergessen?",
+    "login": "Benutzername oder E-Mail",
+    "send": "Link senden",
+    "sent": "Falls ein Konto passt, wurde ein Link per E-Mail versandt. Er ist eine Stunde gültig.",
+    "back": "Zurück zum Login",
+    "new": "Neues Passwort",
+    "save": "Speichern",
+    "done": "Passwort geändert. Sie können sich anmelden.",
+    "again": "Neuen Link anfordern"
+  },
+  "archive": {
+    "archive": "Liste weglegen",
+    "restore": "Wiederherstellen",
+    "delete": "Löschen",
+    "confirm": "Liste „{{name}}“ endgültig löschen?",
+    "empty": "Keine archivierte Liste.",
+    "items": "Artikel"
+  },
+  "profile": {
+    "username": "Benutzername",
+    "name": "Name",
+    "email": "E-Mail-Adresse",
+    "newPassword": "Neues Passwort (leer lassen, um es zu behalten)",
+    "currentPassword": "Aktuelles Passwort (Pflicht)",
+    "save": "Speichern",
+    "saved": "Profil gespeichert.",
+    "passwordSaved": "Passwort geändert. Bitte neu anmelden."
+  },
+  "admin-user": {
+    "mailFailed": "Konto freigegeben, aber die E-Mail konnte nicht gesendet werden.",
       "user": "Benutzer",
       "created": "Erstellt am",
       "status": "Status",

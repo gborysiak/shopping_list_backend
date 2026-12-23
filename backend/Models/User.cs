@@ -19,6 +19,9 @@ namespace dotnet_api.Models
 
         public DateTime? lastLoggedIn { get; set; }
 
+        // demande en attente ou compte bloqué : LockoutEnd très éloigné (le verrouillage après échecs ne dure que quelques minutes)
+        public bool IsBlocked() => LockoutEnd > DateTimeOffset.UtcNow.AddYears(1);
+
         //  avatar?: Uint8Array;
         //avatarBase64?: string;
     }

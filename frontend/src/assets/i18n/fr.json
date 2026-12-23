@@ -10,7 +10,7 @@
     "no": " Non ",
     "confirmation": " Confirmation",
     "cancel": " Annuler",
-    "profile": "Profile",
+    "profile": "Profil",
     "parameters": "Paramètres",
     "logout": "Se déconnecter",
     "msgLogout": "Êtes-vous sûr de vouloir vous déconnecter ?",
@@ -49,6 +49,7 @@
     "category": "Catégorie"
   },
   "shoppinglist": {
+    "archived": "La liste a été mise de côté.",
     "name": "Nom *",
     "friends": "Propriétaire",
     "share": "Personnes ayant accès",
@@ -80,7 +81,37 @@
     "deleted": "L'article a été supprimé.",
     "archived": "L'article a été archivé"
   },
+  "password": {
+    "forgot": "Mot de passe oublié ?",
+    "login": "Nom d'utilisateur ou adresse e-mail",
+    "send": "Envoyer le lien",
+    "sent": "Si un compte correspond, un lien vient d'être envoyé par e-mail. Il est valable une heure.",
+    "back": "Retour à la connexion",
+    "new": "Nouveau mot de passe",
+    "save": "Enregistrer",
+    "done": "Mot de passe modifié. Vous pouvez vous connecter.",
+    "again": "Demander un nouveau lien"
+  },
+  "archive": {
+    "archive": "Mettre la liste de côté",
+    "restore": "Restaurer",
+    "delete": "Supprimer",
+    "confirm": "Supprimer définitivement la liste « {{name}} » ?",
+    "empty": "Aucune liste mise de côté.",
+    "items": "article(s)"
+  },
+  "profile": {
+    "username": "Nom de compte",
+    "name": "Nom",
+    "email": "Adresse e-mail",
+    "newPassword": "Nouveau mot de passe (laisser vide pour le conserver)",
+    "currentPassword": "Mot de passe actuel (obligatoire)",
+    "save": "Enregistrer",
+    "saved": "Profil enregistré.",
+    "passwordSaved": "Mot de passe modifié. Reconnectez-vous."
+  },
   "admin-user": {
+    "mailFailed": "Compte approuvé, mais le courriel au demandeur n'est pas parti.",
     "user": "Utilisateur",
     "created": "Créé le",
     "status": "État",
